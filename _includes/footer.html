@@ -1,15 +1,10 @@
-<footer class="term-foot">
-  <hr class="rule">
-  <p class="foot-line">
-    <a href="https://github.com/{{ site.github_username }}">github</a>
-    <span class="p-punct" aria-hidden="true">·</span>
-    <a href="{{ '/feed.xml' | relative_url }}">feed</a>
-    <span class="p-punct" aria-hidden="true">·</span>
-    <a href="{{ '/files/SHA256SUMS.txt' | relative_url }}">sha256sums</a>
-    <span class="p-punct" aria-hidden="true">·</span>
-    {% include theme-toggle.html %}
-  </p>
-  <p class="foot-line dim">
-    <span class="p-sigil">$</span> exit<span class="cursor" aria-hidden="true"></span>
-  </p>
+<footer class="status">
+  <span class="seg">{{ site.github_username }}</span>
+  <span class="seg inv">0:nav 1:{{ page.title | default: '~' }}</span>
+  <span class="grow"></span>
+  <span class="seg inv">{% include theme-toggle.html %}</span>
+  <a class="seg" href="https://github.com/{{ site.github_username }}">github</a>
+  <a class="seg" href="{{ '/feed.xml' | relative_url }}">feed</a>
+  <span class="seg">{{ site.articles.size }} post{% if site.articles.size != 1 %}s{% endif %}</span>
+  <span class="seg">{{ site.time | date: "%Y-%m-%d" }}</span>
 </footer>
