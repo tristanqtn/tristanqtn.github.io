@@ -194,6 +194,15 @@ html, body { height: 100%; }
 .status .theme-toggle { color: inherit; font-weight: 700; }
 .status .seg.inv .theme-toggle { color: var(--accent); }
 
+/* language switch, in the status bar next to [theme] */
+.lang-toggle { font-weight: 700; }
+.lang-toggle .lang-cur { color: var(--accent); text-transform: uppercase; }
+.lang-toggle .lang-alt { color: inherit; text-decoration: none; text-transform: uppercase; }
+.lang-toggle .lang-alt:hover { border-bottom: 1px solid currentColor; }
+.lang-toggle .lang-alt.is-off { opacity: 0.4; cursor: not-allowed; }
+.lang-toggle .lang-cur + .lang-alt::before,
+.lang-toggle .lang-cur + .lang-alt.is-off::before { content: "/"; margin: 0 0.15rem; opacity: 0.5; border: 0; }
+
 /* hamburger — hidden until the panes stack */
 .hamb { display: none; }
 

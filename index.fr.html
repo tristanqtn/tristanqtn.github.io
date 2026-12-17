@@ -1,0 +1,45 @@
+---
+layout: default
+title: whoami
+lang: fr
+ref: home
+permalink: /fr/
+description: "Ingénieur sécurité. Write-ups, notes et scripts bruts servis en HTTPS."
+---
+{% include prompt.html cmd="whoami" %}
+
+<section class="hero">
+  <h1 class="hero-name">{{ site.author }}</h1>
+  <p class="hero-tag">Casser. Expliquer. Sécuriser.</p>
+  <p class="hero-blurb">On me paie pour casser des trucs, puis on me repaie pour expliquer comment je m'y suis pris.</p>
+</section>
+
+<hr class="rule">
+
+{% include prompt.html cmd="ls -t articles/ | head -5" %}
+
+{%- assign recent = site.articles | where: 'lang', 'fr' | sort: 'date' | reverse -%}
+{%- if recent.size > 0 %}
+<ul class="listing">
+  {%- for a in recent limit: 5 %}
+    {% include article-item.html article=a %}
+  {%- endfor %}
+</ul>
+<p class="dim"><a href="{{ '/fr/articles/' | relative_url }}">tous les articles &rarr;</a></p>
+{%- else %}
+<p class="dim">Rien de publié pour l'instant.</p>
+{%- endif %}
+
+<hr class="rule">
+
+{% include prompt.html cmd="du -sh raw/" %}
+
+{%- assign rf = site.data.raw_files %}
+<p>
+  <strong>{{ rf.count }}</strong> fichier{% if rf.count != 1 %}s{% endif %}
+  &middot; <strong>{{ rf.total_human }}</strong>
+  &middot; servis bruts en HTTPS, octet pour octet.
+</p>
+<p class="dim">
+  <a href="{{ '/fr/files/' | relative_url }}">parcourir les fichiers &rarr;</a>
+</p>

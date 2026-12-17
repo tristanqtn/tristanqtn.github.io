@@ -1,14 +1,17 @@
 ---
-title: "My Honest Opinion on BYOVD"
+title: "BYOVD: a technique, not a new EDR bypass"
 date: 2026-08-24 12:00:00 +0200
 description: "My honest opinion on the BYOVD (Bring Your Own Vulnerable Driver) concept and its implications for blue teamers."
 tags: [SOC, BYOVD]
 draft: false
+lang: en
+ref: honest-opinion-byovd
+
 ---
 
 # Introduction
 
-Before talking about BYOVD, it is important to understand the context in which this concept is being discussed. BYOVD stands for **"Bring Your Own Vulnerable Driver"** and it refers to the usage of a legitimate but vulnerable driver in order to operate at the lowest reachable level of the kernel. This leads to potential EDR bypasses. Here I want to discuss the way this concept is being presented by some researchers and the implications it has for guys like me who work in a SOC.
+I spend my days in a SOC, and BYOVD is one of those topics that looks neat in a conference talk and lands as a headache on my desk. BYOVD stands for **"Bring Your Own Vulnerable Driver"**: you load a legitimate but vulnerable driver to operate at the lowest reachable level of the kernel, and from there you can bypass an EDR. That part is real. What I want to talk about here is the way some researchers present it, and what that framing costs the people like me who have to answer for it afterwards.
 
 # What is BYOVD?
 
@@ -16,11 +19,11 @@ I will not deep dive into the technical details of the way a kernel driver works
 
 For example, in order to correctly monitor a process, EDRs rely on kernel drivers to hook into the process and intercept its system calls. This allows them to monitor the process's behavior and detect any malicious activity.
 
-However, if an attacker can load a vulnerable driver into the kernel, they can potentially bypass the EDR's monitoring and detection mechanisms. Once they've got that vulnerable driver loaded, they essentially have a backdoor into kernel space. From there, they can **disable EDR hooks, disable telemetry, or even create a communication channel that the EDR can't see**. The reason this works so well is that the **EDR itself is just another piece of software running on the system—it doesn't have magical powers**. If an attacker can reach the kernel with administrative privileges, they can outmaneuver whatever userland protections are in place. And the worst part? The vulnerable driver they use is often signed and legitimate, so it bypasses driver signature enforcement. It's like using the front door instead of trying to break through the window.
+However, if an attacker can load a vulnerable driver into the kernel, they can potentially bypass the EDR's monitoring and detection mechanisms. Once they've got that vulnerable driver loaded, they essentially have a backdoor into kernel space. From there, they can **disable EDR hooks, disable telemetry, or even create a communication channel that the EDR can't see**. The reason this works so well is that the **EDR itself is just another piece of software running on the system-it doesn't have magical powers**. If an attacker can reach the kernel with administrative privileges, they can outmaneuver whatever userland protections are in place. And the worst part? The vulnerable driver they use is often signed and legitimate, so it bypasses driver signature enforcement. It's like using the front door instead of trying to break through the window.
 
-# Why is it bothering me as a guy working in a SOC?
+# Why it bugs me in a SOC
 
-In the cyber scene, there are constantly researchers popping up with daft catchphrases like “new EDR bypass in the latest version”. What really gets on my nerves about these misleading claims is that, in fact, no – you haven’t found a new bypass. You’ve certainly identified a new vulnerable driver that allows you to circumvent the EDR’s monitoring. But the underlying TTP is still the same and remains a BYOVD technique.
+In the cyber scene, there are constantly researchers popping up with daft catchphrases like “new EDR bypass in the latest version”. What really gets on my nerves about these misleading claims is that, in fact, no - you haven’t found a new bypass. You’ve certainly identified a new vulnerable driver that allows you to circumvent the EDR’s monitoring. But the underlying TTP is still the same and remains a BYOVD technique.
 
 This sort of behavior is difficult for blue teamers to deal with and often puts them in awkward situations. Whether managed or in-house SOC, it’s not uncommon for the end client to ask for an explanation following the publication of this sort of article or talk. You usually end up with questions like: "I'm paying hundreds of dollars for this EDR, and yet it was bypassed again ???". And the blue teamer is left with the task of explaining that, yes, there is a new vulnerable driver that allows for EDR bypass, but no, it’s not a new technique. It’s still BYOVD, but what the customer heard is "my EDR is bypassed by a new technique" and thus thinks it's not good enough.
 

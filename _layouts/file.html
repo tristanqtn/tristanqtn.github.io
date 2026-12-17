@@ -9,7 +9,7 @@ layout: default
 
 <dl class="file-meta">
   <div><dt>size</dt><dd>{{ f.size_human }}</dd></div>
-  <div><dt>lines</dt><dd>{% if f.lines %}{{ f.lines }}{% else %}&mdash;{% endif %}</dd></div>
+  <div><dt>lines</dt><dd>{% if f.lines %}{{ f.lines }}{% else %}-{% endif %}</dd></div>
   <div><dt>type</dt><dd>{{ f.language }}</dd></div>
   <div><dt>modified</dt><dd>{{ f.mtime | date: "%Y-%m-%d" }}</dd></div>
 </dl>
@@ -41,7 +41,7 @@ layout: default
 
 {% if f.binary %}
   <p class="notice">
-    Binary file &mdash; nothing sensible to preview.
+    Binary file - nothing sensible to preview.
     {{ f.size_human }}. Fetch it raw or check the digest above.
   </p>
 {% elsif f.oversize %}

@@ -9,11 +9,12 @@ layout: default
 
   <p class="meta">
     <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y-%m-%d" }}</time>
+    {%- assign lg = page.lang | default: 'en' -%}{%- assign t = site.data.i18n[lg] -%}
     {%- if page.updated %}
-      <span class="p-punct" aria-hidden="true">·</span> updated {{ page.updated | date: "%Y-%m-%d" }}
+      <span class="p-punct" aria-hidden="true">·</span> {{ t.updated }} {{ page.updated | date: "%Y-%m-%d" }}
     {%- endif -%}
     {%- if page.draft %}
-      <span class="p-punct" aria-hidden="true">·</span> <span class="badge badge-draft">draft</span>
+      <span class="p-punct" aria-hidden="true">·</span> <span class="badge badge-draft">{{ t.draft }}</span>
     {%- endif -%}
     {%- if page.tags and page.tags.size > 0 %}
       <span class="p-punct" aria-hidden="true">·</span> {% include tag-list.html tags=page.tags %}
@@ -25,7 +26,7 @@ layout: default
   {{ content }}
 </article>
 
-{%- assign sorted = site.articles | sort: 'date' | reverse -%}
+{%- assign sorted = site.articles | where: 'lang', page.lang | sort: 'date' | reverse -%}
 {%- assign idx = nil -%}
 {%- for a in sorted -%}
   {%- if a.url == page.url -%}{%- assign idx = forloop.index0 -%}{%- endif -%}
@@ -41,7 +42,7 @@ layout: default
 
   {%- if newer or older %}
   <hr class="rule">
-  <nav class="pager" aria-label="More articles">
+  <nav class="pager" aria-label="{{ t.more_articles }}">
     {%- if newer %}
       <a class="pager-link" href="{{ newer.url | relative_url }}">
         <span class="pager-dir" aria-hidden="true">&larr;</span> {{ newer.title }}

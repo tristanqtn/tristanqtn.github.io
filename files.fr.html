@@ -1,0 +1,62 @@
+---
+layout: default
+title: files
+lang: fr
+ref: files
+permalink: /fr/files/
+description: "Scripts, configs et artefacts divers, servis bruts en HTTPS."
+---
+{% include prompt.html cmd="ls -R raw/" %}
+
+<h1>files</h1>
+
+{%- assign rf = site.data.raw_files %}
+<p class="dim">
+  {{ rf.count }} fichier{% if rf.count != 1 %}s{% endif %} &middot; {{ rf.total_human }} &middot;
+  <a href="{{ '/files/SHA256SUMS.txt' | relative_url }}">SHA256SUMS.txt</a> &middot;
+  <a href="{{ '/files/manifest.json' | relative_url }}">manifest.json</a>
+</p>
+
+<p>
+  Tout ce qui suit est servi tel quel depuis
+  <code>{{ site.url }}/raw/&lt;chemin&gt;</code> - aucun front matter retiré,
+  aucun templating appliqué, octet pour octet identique à ce qui est dans le
+  dépôt. À piper dans un shell en toute sécurité, une fois que vous l'avez lu.
+</p>
+
+{%- if rf.count == 0 %}
+  <p class="notice">Aucun fichier hébergé pour l'instant.</p>
+{%- else %}
+  {%- for group in rf.groups %}
+    <section class="fgroup">
+      <h2 class="fgroup-name">{{ group.label }}</h2>
+      <div class="table-scroll">
+        <table class="ftable">
+          <thead>
+            <tr>
+              <th scope="col">nom</th>
+              <th scope="col">taille</th>
+              <th scope="col">lignes</th>
+              <th scope="col">type</th>
+              <th scope="col"><span class="visually-hidden">fichier brut</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {%- for f in group.files %}
+              <tr>
+                <td data-label="nom">
+                  <a class="ftable-name" href="{{ f.page_url | relative_url }}">{{ f.name }}</a>
+                  {%- if f.binary %} <span class="badge">bin</span>{% endif -%}
+                </td>
+                <td data-label="taille">{{ f.size_human }}</td>
+                <td data-label="lignes">{% if f.lines %}{{ f.lines }}{% else %}-{% endif %}</td>
+                <td data-label="type">{{ f.language }}</td>
+                <td data-label="raw"><a class="rawlink" href="{{ f.url | relative_url }}">raw</a></td>
+              </tr>
+            {%- endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {%- endfor %}
+{%- endif %}

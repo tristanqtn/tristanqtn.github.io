@@ -5,7 +5,7 @@ description: >-
   I get paid to break things, then get paid again to explain how I did it.
 author:      Tristan
 url:         "https://tristanqtn.github.io"
-baseurl:     ""              # user site — must stay empty
+baseurl:     ""              # user site - must stay empty
 lang:        en
 timezone:    Europe/Paris
 
@@ -50,7 +50,7 @@ defaults:
 
 # ─── plugins ──────────────────────────────────────────────────────────────
 # The site is built by GitHub Actions, not Pages' safe mode, so this is just a
-# load list — and _plugins/*.rb loads unconditionally alongside it.
+# load list - and _plugins/*.rb loads unconditionally alongside it.
 plugins:
   - jekyll-seo-tag
   - jekyll-sitemap

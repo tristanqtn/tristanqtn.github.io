@@ -7,7 +7,7 @@
   try {
     var t = localStorage.getItem('theme');
     if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
-  } catch (e) { /* private mode, storage disabled — fall back to system */ }
+  } catch (e) { /* private mode, storage disabled - fall back to system */ }
 </script>
 
 {%- seo -%}

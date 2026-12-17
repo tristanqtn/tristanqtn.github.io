@@ -17,6 +17,10 @@ module TagPages
 
       index = Hash.new { |hash, key| hash[key] = [] }
       collection.docs.each do |doc|
+        # Tag archives are default-language only; a translation reuses the
+        # same tags and would otherwise list twice under each one.
+        next if doc.data["lang"] && doc.data["lang"] != "en"
+
         Array(doc.data["tags"]).each { |tag| index[tag.to_s] << doc }
       end
 

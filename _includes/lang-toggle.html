@@ -1,0 +1,17 @@
+{%- comment -%}
+  Language switch. Finds this page's counterpart in the other language by its
+  shared `ref` key (across articles and pages). Links to it when it exists;
+  shows the other language dimmed when it doesn't, so the toggle never 404s.
+{%- endcomment -%}
+{%- assign cur = page.lang | default: 'en' -%}
+{%- if cur == 'fr' -%}{%- assign other = 'en' -%}{%- else -%}{%- assign other = 'fr' -%}{%- endif -%}
+{%- assign cand = site.articles | where: 'ref', page.ref | where: 'lang', other | first -%}
+{%- unless cand -%}{%- assign cand = site.pages | where: 'ref', page.ref | where: 'lang', other | first -%}{%- endunless -%}
+<span class="lang-toggle" aria-label="Language">
+  <span class="lang-cur" aria-current="true">{{ cur }}</span>
+  {%- if cand -%}
+    <a class="lang-alt" href="{{ cand.url | relative_url }}" hreflang="{{ other }}" rel="alternate">{{ other }}</a>
+  {%- else -%}
+    <span class="lang-alt is-off" aria-disabled="true" title="Not translated yet">{{ other }}</span>
+  {%- endif -%}
+</span>

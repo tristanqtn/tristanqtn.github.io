@@ -15,7 +15,7 @@ sitemap: false
     <name>{{ site.author | xml_escape }}</name>
     <uri>{{ '/' | absolute_url }}</uri>
   </author>
-  {%- assign items = site.articles | sort: 'date' | reverse -%}
+  {%- assign items = site.articles | where: 'lang', 'en' | sort: 'date' | reverse -%}
   {%- for a in items limit: 20 %}
   <entry>
     <title>{{ a.title | xml_escape }}</title>

@@ -1,16 +1,17 @@
 ---
-title: "Analyzing AMOS Stealer Distribution Method"
+title: "AMOS: anatomy of a macOS infection chain"
 date: 2026-08-10 12:00:00 +0200
 description: "You thought you found a cracked version of the Adobe Creative Cloud suite and you end up with an infected device. Here is the analysis of a macOS malware infection chain that ends in Atomic Stealer (AMOS)."
 tags: [macos, malware, forensics, reverse, infostealer, amos]
 draft: false
+lang: en
+ref: analyzing-amos-stealer-campaign
+
 ---
 
 # Introduction
 
 This article follows a complete macOS infection chain, from a single line of shell pasted into a terminal all the way to the compiled payload waiting at the end of it. There are four stages, each with its own flavour of obfuscation, and I have tried to explain not only what each one does but why it was built that way. The last stage is where it gets genuinely interesting: an ad-hoc signed Mach-O that hides every string it uses, ships its own cryptographic stack, and ties its decryption key to the integrity of its own code.
-
-> A quick disclaimer: reverse engineering is not my specialty, and part of the work on the stage 3 binary was done with AI support. Everything that could be verified independently, such as the hashes, the self-hash comparison and the key derivation, was verified.
 
 # Context
 
@@ -490,3 +491,7 @@ These are not indicators of compromise. They are the hardware identifiers stage 
 | Machine serial  | `c07t508tg1j2`                         |
 | Machine serial  | `c02tm2zbhx87`                         |
 | Hardware UUID   | `16419285-2711-56f7-a9ed-f41e752e1009` |
+
+---
+
+*Reverse engineering isn't my specialty, and part of the work on the stage 3 binary was done with AI assistance. Everything that could be verified independently - the hashes, the self-hash comparison, the key derivation - was verified, and nothing here rests on a model's assertion alone.*

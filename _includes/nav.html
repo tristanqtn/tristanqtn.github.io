@@ -1,23 +1,28 @@
+{%- assign curlang = page.lang | default: 'en' -%}
+{%- assign t = site.data.i18n[curlang] -%}
+{%- if curlang == 'fr' -%}{%- assign base = '/fr' -%}{%- else -%}{%- assign base = '' -%}{%- endif -%}
 <aside class="pane left" id="nav-pane">
   <div class="pane-t"><span class="n">0</span><b>nav</b></div>
   <div class="body">
     {% include prompt.html cmd="ls" %}
     <nav class="ls" aria-label="Main navigation">
       {%- for item in site.data.nav -%}
+        {%- if item.path == "/" -%}{%- assign href = base | append: "/" -%}
+        {%- else -%}{%- assign href = base | append: item.path -%}{%- endif -%}
         {%- assign here = false -%}
-        {%- if page.url == item.path -%}{%- assign here = true -%}
-        {%- elsif item.path != "/" and page.url contains item.path -%}{%- assign here = true -%}
+        {%- if page.url == href -%}{%- assign here = true -%}
+        {%- elsif item.path != "/" and page.url contains href -%}{%- assign here = true -%}
         {%- endif -%}
         <a class="ls-entry{% if item.dir %} is-dir{% endif %}{% if here %} is-here{% endif %}"
-           href="{{ item.path | relative_url }}"
+           href="{{ href | relative_url }}"
            {%- if here %} aria-current="page"{% endif %}>{{ item.label }}</a>
       {%- endfor -%}
     </nav>
 
-    {%- assign recent = site.articles | sort: 'date' | reverse -%}
+    {%- assign recent = site.articles | where: 'lang', curlang | sort: 'date' | reverse -%}
     {%- if recent.size > 0 %}
     <div class="rec-sec">
-      <p class="sec-h">$ tail -n4 recent/</p>
+      <p class="sec-h">$ tail -n4 {{ t.recent }}</p>
       <ul class="rec">
         {%- for a in recent limit: 4 %}
         <li>
