@@ -1,9 +1,12 @@
 ---
-title: "A read-only API key to rule PrestaShop"
+title: "PrestaShop: SuperAdmin takeover via a read-only API key"
 date: 2026-11-11 12:00:00 +0200
 description: "PrestaShop publishes password hashes and live password reset tokens through its REST API. An integration key scoped to a single resource, with `GET` and nothing else, is enough to take over the SuperAdmin account. A second key, scoped the same way, reads every customer's permanent `secure_key` and turns it into unauthenticated invoice downloads and guest account takeover."
 tags: [Security Research]
 draft: false
+lang: en
+ref: prestashop
+
 ---
 
 # Introduction
@@ -14,7 +17,7 @@ The short version: if a shop has the webservice enabled, an API key that was del
 
 ![A read-only API key that owns the entire back office](/assets/img/prestashop/meme-readonly-key.svg)
 
-## 1. What PrestaShop is
+# What PrestaShop is
 
 If you already know PrestaShop you can skip this, but I want everyone on the same page.
 
@@ -30,7 +33,7 @@ And that grid is the *whole* permission model. There is no field level dimension
 
 ---
 
-## 2. The root cause in one screen of code
+# The root cause in one screen of code
 
 PrestaShop models are classes with a `$definition` array that lists every database column. The webservice builds the set of readable fields straight from that definition. Here's the relevant bit in `classes/ObjectModel.php`, inside `getWebserviceParameters()`:
 
@@ -57,7 +60,7 @@ So field visibility is opt-out. If a class forgets to declare `hidden_fields`, i
 
 Now, `Customer` does carry `'setter' => false` on `secure_key` at `classes/Customer.php:146`, and you might think that protects it. It doesn't. That flag blocks *writes* only. `renderField()` honours it for output solely when `schemaToDisplay === 'blank'`, never on an actual data `GET`. So it reads out fine.
 
-### Measured scope
+## Measured scope
 
 I didn't want to eyeball this, so I wrote a harness that parses the real resource table and each class's real `$definition`, then runs the promotion loop above verbatim. Of the 64 registered resources, six carry secret bearing fields and declare no `hidden_fields`:
 
@@ -83,9 +86,9 @@ And here's the thing that really sells it: the project's own code disagrees with
 
 ---
 
-## 3. Flaw 1: employees key to back office administrator
+# Flaw 1: employees key to back office administrator
 
-### 3.1 Prerequisites
+## Prerequisites
 
 | # | Prerequisite | How realistic |
 |---|---|---|
@@ -93,7 +96,7 @@ And here's the thing that really sells it: the project's own code disagrees with
 | 2 | An API key granted `(employees, GET)` and nothing else | This is the least privilege configuration. A careful integrator asks for exactly this. |
 | 3 | The back office directory name | Not disclosed by the API. See the limits below. |
 
-### 3.2 The limits of those prerequisites
+## The limits of those prerequisites
 
 I want to be honest about prerequisite 3, because it's the one that caps the severity, and I'd rather call that out myself than have you catch it.
 
@@ -105,7 +108,7 @@ Prerequisite 1 is a genuine limit too. A shop that never enabled the webservice 
 
 **But here's what matters: the flaw does not depend on prerequisite 3.** Take the directory out of the picture entirely and the full takeover goes away, sure. But a read-only integration key still discloses every employee's bcrypt hash, email address and profile id. That part needs prerequisites 1 and 2 only, and that alone is already bad.
 
-### 3.3 Why the token is enough
+## Why the token is enough
 
 The reset endpoints are public by design, and that's not a bug on its own. A locked out employee has no session, so the reset form obviously can't require one.
 
@@ -132,7 +135,7 @@ So the token is a bearer credential for a password write. And `classes/Employee.
 
 Neither of the two guards you might hope for actually gets in the way. `checkLastPasswordGeneration()` throttles on time since the last password *change*, not the last reset *request*. And no profile is excluded from reset, SuperAdmin included.
 
-### 3.4 Technical operations
+## Technical operations
 
 Let's actually do it. Set the variables first.
 
@@ -273,16 +276,16 @@ Here's the full transcript of the chain, zero failed assertions:
 
 ---
 
-## 4. Flaw 2: customers key to other people's documents and accounts
+# Flaw 2: customers key to other people's documents and accounts
 
-### 4.1 Prerequisites
+## Prerequisites
 
 | # | Prerequisite | How realistic |
 |---|---|---|
 | 1 | `PS_WEBSERVICE` enabled | Same as flaw 1. Off by default, on wherever an integration exists. |
 | 2 | An API key granted `(customers, GET)` and nothing else | The normal grant for a CRM, a loyalty app or a newsletter sync. |
 
-### 4.2 The limits of those prerequisites
+## The limits of those prerequisites
 
 This one's nastier, because there's no third prerequisite. No admin directory, no out of band value, no victim interaction. Order selectors are just sequential integers you can count through.
 
@@ -290,7 +293,7 @@ There is one real limit on the write half, and I'll be straight about it. The gu
 
 A second limit I checked and deliberately did not overclaim. `controllers/front/GetFileController.php:184` validates `secure_key` on the unauthenticated arm, but execution carries on to `:214`, where a registered owner gets redirected. So downloadable product files are reachable for guest victims only. That bound comes from reading the source. My live test returned an unexpected response, so I'm reporting it as an open question rather than dressing it up as a confirmed result.
 
-### 4.3 Why `secure_key` is worse than it looks
+## Why `secure_key` is worse than it looks
 
 `secure_key` is a 32 character MD5-shaped value, created once per customer. And "once" is doing a lot of work in that sentence.
 
@@ -325,7 +328,7 @@ Read that carefully. Ownership is only checked when the key is *missing*. Supply
 
 The problem with that reasoning: `init()`'s only check is the value the webservice publishes. So the thing that's supposed to kick the attacker out is the thing the attacker already has.
 
-### 4.4 Technical operations
+## Technical operations
 
 ```bash
 SHOP="http://ps-shop"
@@ -436,7 +439,7 @@ Expected: `200`, then `200`, then `200 http://ps-shop/identity`. A wrong key on 
 
 ---
 
-## 5. What this is not
+# What this is not
 
 I did my homework here, because the first question any maintainer is going to ask is "isn't this already fixed?" So let me head that off.
 
@@ -448,7 +451,7 @@ I did my homework here, because the first question any maintainer is going to as
 
 ---
 
-## 6. The fix
+# The fix
 
 The immediate fix is one line per class. Genuinely, that's it for stopping the bleeding.
 
@@ -481,7 +484,7 @@ One last note on why this survived in the tree for so long. `tests/UI/campaigns/
 
 ---
 
-## 7. The lab
+# The lab
 
 Everything above ran against PrestaShop 9.2.0 and MariaDB 11 in containers, on a Docker network created with `--internal`. I'm a blue teamer by day, so I care about not fooling myself, and I wanted this airtight.
 
@@ -509,7 +512,7 @@ And to be completely clear: every credential in this article is lab-only, genera
 
 ---
 
-## 8. Takeaway
+# Takeaway
 
 The thing I keep coming back to is this: the configuration that produces both flaws is the *recommended* one. A key scoped to the single resource an integration needs, with `GET` only. If you did everything right, you're still exposed. That's what makes it worth writing up.
 
@@ -519,7 +522,7 @@ There's a related instance of the exact same shape sitting one directory over. `
 
 ---
 
-## 9. Disclosure
+# Disclosure
 
 I reported this privately to `security-core@prestashop.com` on 2026-11-06, with the advisory, the evidence set and a full reproduction kit. The report was reviewed and rejected, so there's no embargo left to honour, which is why I'm writing it up here instead. The bug bounty programme is paused right now, so this was never about a payout. I still stand by the findings, every one of them is reproducible against a stock 9.2.0, and I'd happily re-test a patch if one ever lands.
 
@@ -528,6 +531,6 @@ Proposed vectors, which I'm deferring to the PrestaShop security team for final 
 - Flaw 1: `CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:H`, 8.5 High. The `AC:H` is solely for the admin directory.
 - Flaw 2: `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:L/A:N`, 8.5 High.
 
-### A note on AI assistance
+---
 
-This research was carried out with AI assistance, and I'd rather say so plainly than have anyone wonder. A language model helped me read the codebase, build the test harnesses and the lab tooling, and draft this write-up. But every claim here was then verified against the PrestaShop source at the cited file and line, and both chains were demonstrated end to end on the lab instance, with negative controls establishing that the stated cause is actually what grants access. Nothing here rests on a model's assertion alone. I'm spelling this out because the flood of unverified AI-generated reports has made the distinction worth making explicit, and I don't want this lumped in with that.
+*This research was carried out with AI assistance: a language model helped me read the codebase, build the test harnesses and the lab tooling, and draft this write-up. But every claim here was verified against the PrestaShop source at the cited file and line, and both chains were demonstrated end to end on the lab instance, with negative controls proving that the stated cause is what grants access. Nothing here rests on a model's assertion alone.*

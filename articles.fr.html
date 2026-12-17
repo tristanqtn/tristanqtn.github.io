@@ -1,0 +1,30 @@
+---
+layout: default
+title: articles
+lang: fr
+ref: articles
+permalink: /fr/articles/
+description: "Write-ups et notes."
+---
+{% include prompt.html cmd="ls -lt articles/" %}
+
+<h1>articles</h1>
+
+{%- assign sorted = site.articles | where: 'lang', 'fr' | sort: 'date' | reverse %}
+{%- if sorted.size == 0 %}
+  <p class="notice">Rien de publié pour l'instant.</p>
+{%- else %}
+  <p class="dim">
+    {{ sorted.size }} article{% if sorted.size != 1 %}s{% endif %} &middot;
+    <a href="{{ '/tags/' | relative_url }}">parcourir par tag</a> &middot;
+    <a href="{{ '/feed.xml' | relative_url }}">flux atom</a>
+  </p>
+
+  <hr class="rule">
+
+  <ul class="listing">
+    {%- for a in sorted %}
+      {% include article-item.html article=a %}
+    {%- endfor %}
+  </ul>
+{%- endif %}

@@ -1,6 +1,8 @@
 ---
 layout: default
 title: articles
+lang: en
+ref: articles
 permalink: /articles/
 description: "Write-ups and notes."
 ---
@@ -8,7 +10,7 @@ description: "Write-ups and notes."
 
 <h1>articles</h1>
 
-{%- assign sorted = site.articles | sort: 'date' | reverse %}
+{%- assign sorted = site.articles | where: 'lang', 'en' | sort: 'date' | reverse %}
 {%- if sorted.size == 0 %}
   <p class="notice">Nothing published yet.</p>
 {%- else %}

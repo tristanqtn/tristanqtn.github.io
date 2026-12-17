@@ -1,6 +1,9 @@
 ---
 layout: default
 title: whoami
+lang: en
+ref: home
+permalink: /
 description: "Security engineer. Write-ups, notes, and raw scripts served over HTTPS."
 ---
 {% include prompt.html cmd="whoami" %}
@@ -15,7 +18,7 @@ description: "Security engineer. Write-ups, notes, and raw scripts served over H
 
 {% include prompt.html cmd="ls -t articles/ | head -5" %}
 
-{%- assign recent = site.articles | sort: 'date' | reverse -%}
+{%- assign recent = site.articles | where: 'lang', 'en' | sort: 'date' | reverse -%}
 {%- if recent.size > 0 %}
 <ul class="listing">
   {%- for a in recent limit: 5 %}

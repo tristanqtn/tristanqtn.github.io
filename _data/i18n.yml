@@ -1,0 +1,17 @@
+# UI strings for shared templates (includes + layouts). Page *bodies* are
+# written directly in each language's own file, so only the handful of words
+# that render on both EN and FR pages live here.
+en:
+  posts_one: "post"
+  posts_many: "posts"
+  updated: "updated"
+  draft: "draft"
+  more_articles: "More articles"
+  recent: "recent/"
+fr:
+  posts_one: "billet"
+  posts_many: "billets"
+  updated: "mis à jour"
+  draft: "brouillon"
+  more_articles: "Plus d'articles"
+  recent: "récents/"

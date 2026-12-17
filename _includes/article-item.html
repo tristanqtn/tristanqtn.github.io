@@ -3,7 +3,7 @@
   <time class="listing-date" datetime="{{ a.date | date_to_xmlschema }}">{{ a.date | date: "%Y-%m-%d" }}</time>
   <span class="listing-body">
     <a class="listing-title" href="{{ a.url | relative_url }}">{{ a.title }}</a>
-    {%- if a.draft %} <span class="badge badge-draft">draft</span>{% endif -%}
+    {%- if a.draft %}{%- assign alg = a.lang | default: 'en' %} <span class="badge badge-draft">{{ site.data.i18n[alg].draft }}</span>{% endif -%}
     {%- if a.description %}
       <span class="listing-desc">{{ a.description }}</span>
     {%- endif -%}
