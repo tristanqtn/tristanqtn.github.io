@@ -12,6 +12,8 @@ I spend most of my time on the blue side, but every now and then I go digging th
 
 The short version: if a shop has the webservice enabled, an API key that was deliberately locked down to read-only on a single resource is enough to take over the SuperAdmin account. A second key, scoped just as tightly, lets anyone download other customers' invoices with no session at all and hijack guest accounts. Neither of these needs a misconfigured key. The keys are configured exactly the way a careful integrator *should* configure them. That's the part I find interesting, so let me walk you through it.
 
+![A read-only API key that owns the entire back office](/assets/img/prestashop/meme-readonly-key.svg)
+
 ## 1. What PrestaShop is
 
 If you already know PrestaShop you can skip this, but I want everyone on the same page.
