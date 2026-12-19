@@ -13,7 +13,7 @@ permalink: /fr/articles/prestashop_ro_api_key/
 
 Je passe le plus clair de mon temps côté blue, mais de temps en temps je vais fouiller le code source d'un gros projet open source juste pour voir comment il tient la route. Cette fois c'était PrestaShop, et ce que j'ai trouvé m'a assez dérangé pour que je l'écrive proprement.
 
-La version courte : si une boutique a le webservice activé, une clé d'API délibérément verrouillée en lecture seule sur une seule ressource suffit à prendre le contrôle du compte SuperAdmin. Une seconde clé, limitée tout aussi strictement, permet à n'importe qui de télécharger les factures d'autres clients sans aucune session et de détourner des comptes invités. Aucune de ces deux failles n'a besoin d'une clé mal configurée. Les clés sont configurées exactement de la façon dont un intégrateur soigneux *devrait* les configurer. C'est la partie que je trouve intéressante, alors laisse-moi te dérouler ça.
+La version courte : si une boutique a le webservice activé, une clé d'API délibérément verrouillée en lecture seule sur une seule ressource suffit à prendre le contrôle du compte SuperAdmin. Une seconde clé, limitée tout aussi strictement, permet à n'importe qui de télécharger les factures d'autres clients sans aucune session et de détourner des comptes invités. Aucune de ces deux failles n'a besoin d'une clé mal configurée. Les clés sont configurées exactement de la façon dont un intégrateur soigneux *devrait* les configurer. C'est la partie que je trouve intéressante, alors laissez-moi vous dérouler ça.
 
 ![One read-only API key to rule them all](/assets/img/prestashop_ro_api_key/meme-readonly-key.png)
 
@@ -30,7 +30,7 @@ La version courte : si une boutique a le webservice activé, une clé d'API dél
 
 # Ce qu'est PrestaShop
 
-Si tu connais déjà PrestaShop tu peux sauter ça, mais je veux que tout le monde soit sur la même longueur d'onde.
+Si vous connaissez déjà PrestaShop vous pouvez sauter ça, mais je veux que tout le monde soit sur la même longueur d'onde.
 
 PrestaShop est une plateforme e-commerce open source écrite en PHP, et elle fait tourner autour de 300 000 boutiques. Elle est auto-hébergée, donc le marchand fait tourner le code sur sa propre machine, et le projet livre une marketplace de modules, un système de thèmes et un back office pour le personnel.
 
@@ -38,7 +38,7 @@ Deux parties comptent pour cet article.
 
 **Le back office :** un panneau d'admin basé sur Symfony. Il vit dans un répertoire dont le marchand choisit le nom à l'installation, quelque chose comme `/admin123abc/`. Les comptes du personnel sont des lignes dans `ps_employee`, chacune avec un profil qui accorde des permissions. Le profil 1 est SuperAdmin, celui qui peut tout faire.
 
-**Le Webservice legacy :** une API REST, désactivée par défaut, que les marchands activent pour connecter un ERP, un CRM, un PIM ou une appli mobile. Elle expose 64 ressources comme `products`, `orders`, `customers` et `employees`. L'authentification est une clé d'API envoyée comme nom d'utilisateur HTTP Basic. L'autorisation est une grille de droits : pour chaque clé, une liste de paires `(ressource, méthode)`. Tu peux limiter une clé à `GET` sur `products` et rien d'autre.
+**Le Webservice legacy :** une API REST, désactivée par défaut, que les marchands activent pour connecter un ERP, un CRM, un PIM ou une appli mobile. Elle expose 64 ressources comme `products`, `orders`, `customers` et `employees`. L'authentification est une clé d'API envoyée comme nom d'utilisateur HTTP Basic. L'autorisation est une grille de droits : pour chaque clé, une liste de paires `(ressource, méthode)`. Vous pouvez limiter une clé à `GET` sur `products` et rien d'autre.
 
 Et cette grille est le modèle de permission *tout entier*. Il n'y a aucune dimension au niveau des champs. Ça, en une phrase, c'est le problème.
 
@@ -69,7 +69,7 @@ if (isset($ws_params['hidden_fields']) && in_array($field_name, $ws_params['hidd
 
 Donc la visibilité des champs est en opt-out. Si une classe oublie de déclarer `hidden_fields`, elle publie tout ce qu'elle stocke. Tout.
 
-Bon, `Customer` porte bien `'setter' => false` sur `secure_key` à `classes/Customer.php:146`, et tu pourrais penser que ça le protège. Non. Ce flag ne bloque que les *écritures*. `renderField()` l'honore en sortie uniquement quand `schemaToDisplay === 'blank'`, jamais sur un vrai `GET` de données. Donc il ressort très bien.
+Bon, `Customer` porte bien `'setter' => false` sur `secure_key` à `classes/Customer.php:146`, et vous pourriez penser que ça le protège. Non. Ce flag ne bloque que les *écritures*. `renderField()` l'honore en sortie uniquement quand `schemaToDisplay === 'blank'`, jamais sur un vrai `GET` de données. Donc il ressort très bien.
 
 ## Portée mesurée
 
@@ -109,7 +109,7 @@ Et voici la chose qui vend vraiment l'affaire : le propre code du projet est en 
 
 ## Les limites de ces prérequis
 
-Je veux être honnête sur le prérequis 3, car c'est celui qui plafonne la sévérité, et je préfère le signaler moi-même que te laisser le relever.
+Je veux être honnête sur le prérequis 3, car c'est celui qui plafonne la sévérité, et je préfère le signaler moi-même que vous laisser le relever.
 
 Le répertoire du back office est un nom de répertoire du système de fichiers. `admin-dev/index.php:14` fait `define('_PS_ADMIN_DIR_', __DIR__)`. Je suis allé chercher la valeur installée dans `ps_configuration`, `ps_employee` et `ps_shop_url` et je n'ai rien eu en retour. Elle n'est dans aucune colonne de base de données, ce qui veut dire qu'aucune ressource webservice ne peut la fuiter. L'image Docker officielle la randomise aussi ; la mienne est tombée sur `admin782iqhyjytstwb5k5yi`.
 
@@ -117,7 +117,7 @@ Donc il faut l'obtenir out-of-band. C'est de l'obscurité, pas de l'authentifica
 
 Le prérequis 1 est une vraie limite aussi. Une boutique qui n'a jamais activé le webservice n'est tout simplement affectée par aucune des deux failles. Pas de webservice, pas de problème.
 
-**Mais voici ce qui compte : la faille ne dépend pas du prérequis 3.** Retire complètement le répertoire du tableau et la prise de contrôle complète disparaît, c'est sûr. Mais une clé d'intégration en lecture seule divulgue toujours le hash bcrypt, l'adresse email et l'id de profil de chaque employé. Cette partie n'a besoin que des prérequis 1 et 2, et ça seul est déjà grave.
+**Mais voici ce qui compte : la faille ne dépend pas du prérequis 3.** Retirez complètement le répertoire du tableau et la prise de contrôle complète disparaît, c'est sûr. Mais une clé d'intégration en lecture seule divulgue toujours le hash bcrypt, l'adresse email et l'id de profil de chaque employé. Cette partie n'a besoin que des prérequis 1 et 2, et ça seul est déjà grave.
 
 ## Pourquoi le token suffit
 
@@ -142,9 +142,9 @@ $employee->setPassword($this->hashing->hash($newPassword, $this->cookieKey));
 
 C'est tout le contrôle d'identité. Le token est la clé de la porte. (Ce n'est pas non plus une comparaison à temps constant, ce qui est son propre petit code smell, mais c'est secondaire une fois que le token est publié de toute façon.)
 
-Donc le token est une bearer credential pour une écriture de mot de passe. Et `classes/Employee.php:123` déclare `$webserviceParameters` avec une clé `fields` et pas de `hidden_fields`, tandis que `:117` balance `reset_password_token` directement dans `$definition`. Tu vois déjà où ça va.
+Donc le token est une bearer credential pour une écriture de mot de passe. Et `classes/Employee.php:123` déclare `$webserviceParameters` avec une clé `fields` et pas de `hidden_fields`, tandis que `:117` balance `reset_password_token` directement dans `$definition`. Vous voyez déjà où ça va.
 
-Aucune des deux gardes que tu pourrais espérer ne se met réellement en travers. `checkLastPasswordGeneration()` throttle sur le temps depuis le dernier *changement* de mot de passe, pas la dernière *demande* de réinitialisation. Et aucun profil n'est exclu de la réinitialisation, SuperAdmin compris.
+Aucune des deux gardes que vous pourriez espérer ne se met réellement en travers. `checkLastPasswordGeneration()` throttle sur le temps depuis le dernier *changement* de mot de passe, pas la dernière *demande* de réinitialisation. Et aucun profil n'est exclu de la réinitialisation, SuperAdmin compris.
 
 ## Opérations techniques
 
@@ -157,7 +157,7 @@ KEY_EMPLOYEES="<la clé employees-only>"
 KEY_CONTROL="<une clé countries-only, pour le contrôle négatif>"
 ```
 
-**Étape 0. Contrôle négatif.** Avant toute chose, prouve que la portée `employees` est réellement requise, sinon toute la chaîne ne prouve rien.
+**Étape 0. Contrôle négatif.** Avant toute chose, prouvez que la portée `employees` est réellement requise, sinon toute la chaîne ne prouve rien.
 
 ```bash
 curl -i -u "$KEY_CONTROL:" "$SHOP/api/employees?display=full"
@@ -200,7 +200,7 @@ Trois choses sont déjà faites, là, depuis un seul `GET`. Le hash bcrypt est d
 ![contrôle négatif](/assets/img/prestashop_ro_api_key/03-negative-control.png)
 *La même URL avec la clé countries-only : HTTP 401. C'est le contrôle qui fait de la trouvaille une trouvaille.*
 
-**Étape 2. Déclenche la réinitialisation toi-même.** Pas de clé d'API ici, pas de session, juste le formulaire public. Il faut un token CSRF, alors récupère la page de login d'abord et réutilise son token et son cookie jar.
+**Étape 2. Déclenchez la réinitialisation vous-même.** Pas de clé d'API ici, pas de session, juste le formulaire public. Il faut un token CSRF, alors récupérez la page de login d'abord et réutilisez son token et son cookie jar.
 
 ```bash
 curl -c jar -s "$SHOP/$ADMIN/" -o login.html
@@ -245,7 +245,7 @@ Attendu : `200 13863`. C'est un formulaire de mot de passe, servi sans aucune se
 ![formulaire de réinitialisation servi anonymement](/assets/img/prestashop_ro_api_key/05-reset-form.png)
 *Le formulaire de réinitialisation de mot de passe dans une fenêtre privée, token dans la barre d'adresse, aucun mur de login devant.*
 
-**Étape 5. Pose un mot de passe, puis connecte-toi.** Même danse CSRF qu'avant, cette fois en tirant le token de la page de réinitialisation.
+**Étape 5. Posez un mot de passe, puis connectez-vous.** Même danse CSRF qu'avant, cette fois en tirant le token de la page de réinitialisation.
 
 ```bash
 curl -c jar2 -s "$SHOP/$ADMIN/reset-password/$TOKEN" -o reset.html
@@ -298,7 +298,7 @@ Voici la transcription complète de la chaîne, zéro assertion échouée :
 
 ## Les limites de ces prérequis
 
-Celle-ci est plus vicieuse, parce qu'il n'y a pas de troisième prérequis. Pas de répertoire d'admin, pas de valeur out-of-band, pas d'interaction avec la victime. Les sélecteurs de commande ne sont que des entiers séquentiels que tu peux parcourir en comptant.
+Celle-ci est plus vicieuse, parce qu'il n'y a pas de troisième prérequis. Pas de répertoire d'admin, pas de valeur out-of-band, pas d'interaction avec la victime. Les sélecteurs de commande ne sont que des entiers séquentiels que vous pouvez parcourir en comptant.
 
 Il y a une vraie limite sur la moitié écriture, et je vais être franc. La conversion d'invité ne marche que contre des comptes créés par commande invité. `Customer::customerExists()` met par défaut `$ignoreGuest = true`, ce qui ajoute `AND is_guest = 0`, donc la propre adresse d'un invité ne bloque jamais la conversion. Les comptes enregistrés ne sont pas inscriptibles de cette façon.
 
@@ -308,7 +308,7 @@ Une seconde limite que j'ai vérifiée et délibérément pas surévaluée. `con
 
 `secure_key` est une valeur de 32 caractères en forme de MD5, créée une fois par client. Et « une fois » fait beaucoup de travail dans cette phrase.
 
-`classes/Customer.php:241` l'assigne à l'intérieur de `add()` uniquement, et `:146` le marque `'setter' => false`. **Il ne peut jamais être roté.** Donc une divulgation est permanente, pour toute la durée de vie du compte. Il n'y a pas de scénario « change ta clé et tu es tranquille » ici.
+`classes/Customer.php:241` l'assigne à l'intérieur de `add()` uniquement, et `:146` le marque `'setter' => false`. **Il ne peut jamais être roté.** Donc une divulgation est permanente, pour toute la durée de vie du compte. Il n'y a pas de scénario « changez votre clé et vous êtes tranquille » ici.
 
 Ça s'améliore. `classes/PaymentModule.php:1101` copie la valeur client sur chaque commande :
 
@@ -318,7 +318,7 @@ $order->secure_key = pSQL($context->customer->secure_key);
 
 Donc la clé par commande *est* la clé à l'échelle du client. Une valeur fuitée correspond à chaque commande que ce client a jamais passée, passée et future.
 
-Et ensuite `controllers/front/PdfInvoiceController.php` la transforme en remplacement complet d'une session. Regarde comment les deux bras d'autorisation sont câblés, car ils sont mutuellement exclusifs :
+Et ensuite `controllers/front/PdfInvoiceController.php` la transforme en remplacement complet d'une session. Regardez comment les deux bras d'autorisation sont câblés, car ils sont mutuellement exclusifs :
 
 ```php
 // :51  avec secure_key soumis
@@ -331,7 +331,7 @@ elseif ($order->id_customer != $this->context->customer->id) {
 }
 ```
 
-Lis ça attentivement. La propriété n'est vérifiée que quand la clé est *manquante*. Fournis la clé et le contrôle de propriété ne tourne jamais.
+Lisez ça attentivement. La propriété n'est vérifiée que quand la clé est *manquante*. Fournissez la clé et le contrôle de propriété ne tourne jamais.
 
 `OrderConfirmationController` va encore plus loin. Il ne déclare pas de `$auth`, donc il hérite de `FrontController::$auth = false`. La seule garde dans `init()` est `hash_equals()` sur `key` à `:88`. Puis `:98` lie `$this->customer` au propriétaire de la commande. Et `postProcess()` accepte joyeusement `submitTransformGuestToCustomer` et écrit un mot de passe depuis le corps de la requête. Il y a même un commentaire à `:107` qui épelle l'hypothèse sur laquelle tout repose :
 
@@ -355,7 +355,7 @@ curl -i -u "$KEY_CONTROL:" "$SHOP/api/customers?display=full"
 
 Attendu : `HTTP/1.1 401 Unauthorized`, erreur 26. Comme avant, une clé sans le droit n'obtient rien.
 
-**Étape 1. Récolte chaque clé en une requête.** `setFieldsToDisplay()` accepte la propre valeur `display` du demandeur, donc `full` rend tout le corpus d'un coup.
+**Étape 1. Récoltez chaque clé en une requête.** `setFieldsToDisplay()` accepte la propre valeur `display` du demandeur, donc `full` rend tout le corpus d'un coup.
 
 ```bash
 curl -u "$KEY_CUSTOMERS:" "$SHOP/api/customers?display=full" -o customers.xml
@@ -376,9 +376,9 @@ PASS  secure_key disclosed for EVERY customer (10/10)
 ![réponse de l'API customers](/assets/img/prestashop_ro_api_key/07-customers-api.png)
 *Une requête, chaque client, chacun avec son `secure_key` et son `passwd`.*
 
-**Étape 2. Télécharge la facture d'un autre client sans session.**
+**Étape 2. Téléchargez la facture d'un autre client sans session.**
 
-La forme de l'URL compte ici, et elle m'a fait trébucher à ma première passe, alors apprends de mon erreur. Avec `PS_REWRITING_SETTINGS=1`, `canonicalRedirection()` fait un 302 d'un GET `index.php?controller=x` vers la friendly URL et laisse tomber les paramètres de query supplémentaires au passage. Utilise la forme canonique que `Link::getPageLink()` émet, ou tu obtiendras des faux négatifs comme moi.
+La forme de l'URL compte ici, et elle m'a fait trébucher à ma première passe, alors apprenez de mon erreur. Avec `PS_REWRITING_SETTINGS=1`, `canonicalRedirection()` fait un 302 d'un GET `index.php?controller=x` vers la friendly URL et laisse tomber les paramètres de query supplémentaires au passage. Utilisez la forme canonique que `Link::getPageLink()` émet, ou vous obtiendrez des faux négatifs comme moi.
 
 ```bash
 curl -s -o inv.pdf -w '%{http_code} %{content_type} %{size_download}\n' \
@@ -398,7 +398,7 @@ Ce PDF porte l'adresse de facturation et de livraison complète de la victime et
 ![facture inter-clients](/assets/img/prestashop_ro_api_key/08-invoice.png)
 *Le PDF de facture d'un autre client, bloc d'adresse visible, tiré sans aucun cookie envoyé.*
 
-**Étape 3. Les contrôles qui en font une vulnérabilité.** Même discipline que la faille 1, prouve que c'est la clé qui fait le boulot.
+**Étape 3. Les contrôles qui en font une vulnérabilité.** Même discipline que la faille 1, prouvez que c'est la clé qui fait le boulot.
 
 ```bash
 # mauvaise clé
@@ -419,7 +419,7 @@ Une mauvaise clé est correctement refusée, et une clé manquante tombe sur le 
 ![contrôles de la facture](/assets/img/prestashop_ro_api_key/09-invoice-controls.png)
 *Les deux contrôles en une capture : une mauvaise clé refusée, une clé manquante redirigée vers le login. C'est ce qui le sépare de CVE-2024-34717.*
 
-**Étape 4. Oracle d'énumération.** Rejoue une clé sur des ids de commande.
+**Étape 4. Oracle d'énumération.** Rejouez une clé sur des ids de commande.
 
 ```bash
 for i in $(seq 1 8); do
@@ -429,9 +429,9 @@ for i in $(seq 1 8); do
 done
 ```
 
-Attendu : `application/pdf` pour la commande 8, `text/html` pour 1 à 7. Ce différentiel te dit exactement quelles commandes appartiennent au porteur de la clé, ce qui est un joli petit oracle en plus de tout le reste.
+Attendu : `application/pdf` pour la commande 8, `text/html` pour 1 à 7. Ce différentiel vous dit exactement quelles commandes appartiennent au porteur de la clé, ce qui est un joli petit oracle en plus de tout le reste.
 
-**Étape 5. Écris un mot de passe sur un compte invité.**
+**Étape 5. Écrivez un mot de passe sur un compte invité.**
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' \
@@ -452,13 +452,13 @@ Attendu : `200`, puis `200`, puis `200 http://ps-shop/identity`. Une mauvaise cl
 
 # Ce que ce n'est pas
 
-J'ai fait mes devoirs ici, car la première question que tout mainteneur va poser c'est « ce n'est pas déjà corrigé ? » Alors laisse-moi couper ça court.
+J'ai fait mes devoirs ici, car la première question que tout mainteneur va poser c'est « ce n'est pas déjà corrigé ? » Alors laissez-moi couper court.
 
 **Ce n'est pas CVE-2024-34717.** Cet avis couvrait le téléchargement de n'importe quelle facture anonymement en fournissant un `secure_key` *aléatoire*, et il a été corrigé en 8.1.6 par l'ajout de `hash_equals()`. Ce correctif est présent et fonctionnel en 9.2.0, et mon contrôle de l'étape 3 le prouve : une mauvaise clé est refusée. Le correctif 8.1.6 a rendu la comparaison correcte. Le problème restant est que le secret comparé est publié par l'API. Pour calibrer, CVE-2024-34717 a été notée 5.3 pour la fuite d'une seule facture, et ce que je décris est strictement pire.
 
 **Ce n'est pas corrigé par la PR #42021.** Cette PR a remplacé `sha1(time() . $salt)` par `bin2hex(random_bytes(20))` pour les tokens de réinitialisation, mergée pour 9.2.1. Elle rend le token indevinable, ce qui est super, et complètement sans objet quand l'API remet le token sur demande. J'ai vérifié `develop` le 2026-11-06 : `random_bytes` y est, et `hidden_fields` est toujours absent de `Customer` et `Employee`.
 
-**Ce n'est pas l'issue GitHub #19291.** Cette issue, « Improve Webservice Security », a été fermée « No change required », et elle portait sur le login par client et le scoping de propriété. La visibilité des champs n'a jamais été discutée. Les chaînes `passwd`, `secure_key` et `reset_password_token` n'apparaissent nulle part sur cette page. Et la faille 1 n'est pas un cas de « eh bien, tu peux faire tout ce que la clé permet » : la clé est accordée `GET` et repart avec une écriture de credential sur un autre principal plus une session administrateur. Ce n'est pas ce pour quoi la clé était cadrée.
+**Ce n'est pas l'issue GitHub #19291.** Cette issue, « Improve Webservice Security », a été fermée « No change required », et elle portait sur le login par client et le scoping de propriété. La visibilité des champs n'a jamais été discutée. Les chaînes `passwd`, `secure_key` et `reset_password_token` n'apparaissent nulle part sur cette page. Et la faille 1 n'est pas un cas de « eh bien, vous pouvez faire tout ce que la clé permet » : la clé est accordée `GET` et repart avec une écriture de credential sur un autre principal plus une session administrateur. Ce n'est pas ce pour quoi la clé était cadrée.
 
 ---
 
@@ -484,12 +484,12 @@ Ce sont les cinq mêmes champs que `SearchCustomersHandler.php:105` retire déj�
 
 Mais patcher les six classes ne ferme que les six trous que j'ai trouvés par hasard. Les correctifs structurels sont ce qui arrête le *septième*, quand quelqu'un ajoutera une nouvelle colonne secrète dans deux ans.
 
-1. Inverse le défaut. Ne promeus que les champs qu'une classe publie explicitement, pour qu'une nouvelle colonne secrète soit privée jusqu'à ce que quelqu'un l'expose délibérément.
-2. Ajoute une assertion CI, dans l'esprit du `SecurityAttributeLinterCommand` existant, qui échoue quand une `$definition` exposée au webservice contient un champ au nom de secret sans couverture `hidden_fields`.
-3. Stocke un hash du token de réinitialisation plutôt que le token lui-même.
-4. Découple `secure_key` de l'autorisation de document. Émets une capacité par commande, expirante et à usage unique, et fais que `PdfInvoiceController` vérifie la propriété *en plus de* la capacité en retirant l'exclusivité mutuelle entre ses deux bras.
-5. Exige une authentification, ou un token séparé à usage unique, pour `submitTransformGuestToCustomer`. Lire une page de confirmation ne devrait jamais écrire une credential. Jamais.
-6. Utilise `hash_equals()` à `EmployeePasswordResetter.php:72`.
+1. Inverser le défaut. Ne promouvoir que les champs qu'une classe publie explicitement, pour qu'une nouvelle colonne secrète soit privée jusqu'à ce que quelqu'un l'expose délibérément.
+2. Ajouter une assertion CI, dans l'esprit du `SecurityAttributeLinterCommand` existant, qui échoue quand une `$definition` exposée au webservice contient un champ au nom de secret sans couverture `hidden_fields`.
+3. Stocker un hash du token de réinitialisation plutôt que le token lui-même.
+4. Découpler `secure_key` de l'autorisation de document. Émettre une capacité par commande, expirante et à usage unique, et faire en sorte que `PdfInvoiceController` vérifie la propriété *en plus de* la capacité en retirant l'exclusivité mutuelle entre ses deux bras.
+5. Exiger une authentification, ou un token séparé à usage unique, pour `submitTransformGuestToCustomer`. Lire une page de confirmation ne devrait jamais écrire une credential. Jamais.
+6. Utiliser `hash_equals()` à `EmployeePasswordResetter.php:72`.
 
 Un dernier mot sur pourquoi ça a survécu si longtemps dans l'arbre. `tests/UI/campaigns/functional/WS/` contient des cas CRUD pour `countries`, `orders`, `products`, `stores` et `categories`. Les deux ressources portant du matériel de credential n'ont aucun cas de test du tout, donc aucun test ne remarquerait jamais un secret entrant dans une réponse. Et c'est en fait pire qu'un trou : `02_ordersCRUD.ts:733` lit `secure_key` de la réponse orders et le renvoie directement dans un update, donc la suite actuelle *dépend* activement de la fuite. Un correctif doit toucher ce test, ce qui est son propre petit indice.
 
@@ -525,9 +525,9 @@ Et pour être tout à fait clair : chaque credential dans cet article est unique
 
 # À retenir
 
-La chose sur laquelle je reviens sans cesse, c'est ça : la configuration qui produit les deux failles est celle *recommandée*. Une clé cadrée sur la seule ressource dont une intégration a besoin, avec `GET` seulement. Si tu as tout fait bien, tu es quand même exposé. C'est ça qui vaut la peine d'être écrit.
+La chose sur laquelle je reviens sans cesse, c'est ça : la configuration qui produit les deux failles est celle *recommandée*. Une clé cadrée sur la seule ressource dont une intégration a besoin, avec `GET` seulement. Si vous avez tout bien fait, vous êtes quand même exposé. C'est ça qui vaut la peine d'être écrit.
 
-Le pattern sous-jacent mérite d'être nommé, car il n'est pas du tout spécifique à PrestaShop. Quand une couche de sérialisation dérive sa sortie du schéma de stockage, chaque nouvelle colonne est publiée par défaut, et ta sécurité dépend désormais de ce que chaque auteur se souvienne de faire l'opt-out, pour toujours. L'invariant ici était compris, je veux insister là-dessus. Trois ressources utilisent `hidden_fields`, et deux autres composants retirent les mêmes champs à la main. Il était simplement non appliqué sur les classes qui comptaient, parce que rien ne le *forçait* à l'être.
+Le pattern sous-jacent mérite d'être nommé, car il n'est pas du tout spécifique à PrestaShop. Quand une couche de sérialisation dérive sa sortie du schéma de stockage, chaque nouvelle colonne est publiée par défaut, et votre sécurité dépend désormais de ce que chaque auteur se souvienne de faire l'opt-out, pour toujours. L'invariant ici était compris, je veux insister là-dessus. Trois ressources utilisent `hidden_fields`, et deux autres composants retirent les mêmes champs à la main. Il était simplement non appliqué sur les classes qui comptaient, parce que rien ne le *forçait* à l'être.
 
 Il y a une instance apparentée de la même forme exacte assise un répertoire à côté. `src/PrestaShopBundle/Routing/Linter/AdminRouteProvider.php:38` saute toute route dont le nom ne commence pas par `admin_`, donc le linter de sécurité est structurellement aveugle à chaque route de module. Même mode de défaillance : un invariant appliqué par convention, sans mécanisme pour attraper une omission. La convention n'est pas de l'application, et ce trou est là où les deux failles ont vécu.
 
