@@ -11,7 +11,7 @@ permalink: /fr/articles/honest-opinion-byovd/
 
 # Introduction
 
-Je passe mes journées dans un SOC, et le BYOVD est un de ces sujets qui a l'air clean dans un talk de conf et qui atterrit en mal de crâne sur mon bureau. BYOVD signifie **« Bring Your Own Vulnerable Driver »** (apporte ton propre driver vulnérable) : tu charges un driver légitime mais vulnérable pour opérer au niveau le plus bas accessible du noyau, et de là tu peux contourner un EDR. Ça, c'est réel. Ce dont je veux parler ici, c'est la manière dont certains chercheurs le présentent, et ce que ce cadrage coûte aux gens comme moi qui doivent en répondre ensuite.
+Je passe mes journées dans un SOC, et le BYOVD est un de ces sujets qui a l'air clean dans un talk de conf et qui atterrit en mal de crâne sur mon bureau. BYOVD signifie **« Bring Your Own Vulnerable Driver »** (apportez votre propre driver vulnérable) : on charge un driver légitime mais vulnérable pour opérer au niveau le plus bas accessible du noyau, et de là on peut contourner un EDR. Ça, c'est réel. Ce dont je veux parler ici, c'est la manière dont certains chercheurs le présentent, et ce que ce cadrage coûte aux gens comme moi qui doivent en répondre ensuite.
 
 ![BYOVD](/assets/img/honest-opinion-byovd/cover.png)
 
@@ -33,7 +33,7 @@ Cependant, si un attaquant arrive à charger un driver vulnérable dans le noyau
 
 # Pourquoi ça m'embête en SOC
 
-Dans le milieu cyber, il y a constamment des chercheurs qui débarquent avec des accroches débiles du genre « nouveau bypass d'EDR dans la dernière version ». Ce qui m'agace vraiment avec ces affirmations trompeuses, c'est que, en fait, non - tu n'as pas trouvé un nouveau bypass. Tu as certes identifié un nouveau driver vulnérable qui te permet de contourner la surveillance de l'EDR. Mais le TTP sous-jacent reste le même et demeure une technique BYOVD.
+Dans le milieu cyber, il y a constamment des chercheurs qui débarquent avec des accroches débiles du genre « nouveau bypass d'EDR dans la dernière version ». Ce qui m'agace vraiment avec ces affirmations trompeuses, c'est que, en fait, non - vous n'avez pas trouvé un nouveau bypass. Vous avez certes identifié un nouveau driver vulnérable qui vous permet de contourner la surveillance de l'EDR. Mais le TTP sous-jacent reste le même et demeure une technique BYOVD.
 
 Ce genre de comportement est difficile à gérer pour les blue teamers et les met souvent dans des situations gênantes. Que le SOC soit managé ou interne, il n'est pas rare que le client final demande une explication suite à la publication de ce type d'article ou de talk. On finit généralement avec des questions comme : « Je paie des centaines de dollars pour cet EDR, et pourtant il a encore été contourné ??? ». Et le blue teamer se retrouve avec la tâche d'expliquer que oui, il y a un nouveau driver vulnérable qui permet un bypass d'EDR, mais non, ce n'est pas une nouvelle technique. C'est toujours du BYOVD, mais ce que le client a entendu c'est « mon EDR est contourné par une nouvelle technique » et il pense donc qu'il n'est pas assez bon.
 
@@ -43,7 +43,7 @@ Ce que je dénonce ici, c'est la manière dont ces chercheurs présentent leurs 
 
 Soyons clairs, je ne suis absolument pas en guerre contre les chercheurs qui publient leurs trouvailles sur le BYOVD. Je pense qu'ils font un super boulot et j'apprécie leur travail. Mais je pense que certains d'entre eux devraient être plus prudents sur la façon dont ils présentent leurs trouvailles. Ils devraient préciser qu'ils ont trouvé de nouveaux drivers vulnérables permettant du BYOVD, pas de nouvelles techniques. Je pense que ça fait aussi partie d'une tendance où tout le monde estime qu'il faut ramener la lumière sur soi à tout prix, même si ça implique d'utiliser des termes exagérés ou trompeurs. Mais c'est sûrement un problème plus large de la société dans laquelle on vit.
 
-Je sais que ce blog n'a quasiment aucune visibilité, mais si par hasard tu lis ça en tant que chercheur, s'il te plaît sois plus prudent sur la façon dont tu présentes tes trouvailles ;)
+Je sais que ce blog n'a quasiment aucune visibilité, mais si par hasard vous lisez ça en tant que chercheur, s'il vous plaît soyez plus prudent sur la façon dont vous présentez vos trouvailles ;)
 
 # Références
 

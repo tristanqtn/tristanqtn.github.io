@@ -1,7 +1,7 @@
 ---
 title: "AMOS : anatomie d'une chaîne d'infection macOS"
 date: 2026-08-10 12:00:00 +0200
-description: "Tu croyais avoir trouvé une version crackée de la suite Adobe Creative Cloud et tu te retrouves avec une machine infectée. Voici l'analyse d'une chaîne d'infection macOS qui se termine par Atomic Stealer (AMOS)."
+description: "Vous pensiez avoir trouvé une version crackée de la suite Adobe Creative Cloud et vous vous retrouvez avec une machine infectée. Voici l'analyse d'une chaîne d'infection macOS qui se termine par Atomic Stealer (AMOS)."
 tags: [macos, malware, forensics, reverse, infostealer, amos]
 draft: false
 lang: fr
@@ -11,7 +11,7 @@ permalink: /fr/articles/analyzing-amos-stealer-campaign/
 
 # Introduction
 
-Cet article suit une chaîne d'infection macOS complète, d'une seule ligne de shell collée dans un terminal jusqu'à le payload compilé qui l'attend au bout. Il y a quatre stages, chacun avec sa propre saveur d'obfuscation, et j'ai essayé d'expliquer non seulement ce que chacun fait mais pourquoi il a été construit ainsi. Le dernier stage est là où ça devient vraiment intéressant : un Mach-O signé ad-hoc qui cache chaque chaîne qu'il utilise, embarque sa propre stack cryptographique, et lie sa clé de déchiffrement à l'intégrité de son propre code.
+Cet article suit une chaîne d'infection macOS complète, d'une seule ligne de shell collée dans un terminal jusqu'au payload compilé qui l'attend au bout. Il y a quatre stages, chacun avec sa propre saveur d'obfuscation, et j'ai essayé d'expliquer non seulement ce que chacun fait mais pourquoi il a été construit ainsi. Le dernier stage est là où ça devient vraiment intéressant : un Mach-O signé ad-hoc qui cache chaque chaîne qu'il utilise, embarque sa propre stack cryptographique, et lie sa clé de déchiffrement à l'intégrité de son propre code.
 
 # Sommaire
 
@@ -26,15 +26,15 @@ Cet article suit une chaîne d'infection macOS complète, d'une seule ligne de s
 
 # Contexte
 
-Les faux installeurs sont actuellement l'un des moyens préférés pour distribuer du malware. Il suffit de regarder le guide d'installation de [*Claude Code*](https://code.claude.com/docs/en/quickstart) pour voir à quel point il est facile de pousser du malware depuis un domaine qui imite un nom légitime. Si tu veux creuser ce pattern précis, je recommande la lecture de cet [article](https://www.trendmicro.com/fr_fr/research/26/e/installfix-and-claude-code.html).
+Les faux installeurs sont actuellement l'un des moyens préférés pour distribuer du malware. Il suffit de regarder le guide d'installation de [*Claude Code*](https://code.claude.com/docs/en/quickstart) pour voir à quel point il est facile de pousser du malware depuis un domaine qui imite un nom légitime. Si vous voulez creuser ce pattern précis, je recommande la lecture de cet [article](https://www.trendmicro.com/fr_fr/research/26/e/installfix-and-claude-code.html).
 
 ![0 days without somebody getting pwned by fake installers](/assets/img/analyzing-amos-stealer-campaign/cover.png)
 
-L'exemple présenté ici est légèrement différent. Quelqu'un que je connais cherchait une version crackée de l'un des outils de la suite Adobe Creative Cloud (c'est une mauvaise idée, s'il te plaît ne fais pas ça). On m'a dit que la méthode d'installation était vraiment simple : une seule commande à coller dans le terminal. Par chance la personne ne l'a jamais exécutée, donc j'ai récupéré une copie propre du point d'entrée. J'ai décidé de reverser la chaîne d'infection pour montrer concrètement ce que ce simple collage lui aurait coûté.
+L'exemple présenté ici est légèrement différent. Quelqu'un que je connais cherchait une version crackée de l'un des outils de la suite Adobe Creative Cloud (c'est une mauvaise idée, s'il vous plaît ne faites pas ça). On m'a dit que la méthode d'installation était vraiment simple : une seule commande à coller dans le terminal. Par chance la personne ne l'a jamais exécutée, donc j'ai récupéré une copie propre du point d'entrée. J'ai décidé de reverser la chaîne d'infection pour montrer concrètement ce que ce simple collage lui aurait coûté.
 
 Ce pattern de livraison a un nom : **ClickFix**. Le site dit au visiteur de copier une commande et de la coller dans le Terminal, généralement présentée comme un correctif, une étape d'activation ou un captcha. La victime effectue l'exécution elle-même, ce qui veut dire : pas d'invite de téléchargement, pas d'avertissement au double-clic, et pas d'installeur à passer au crible par le système d'exploitation.
 
-> Souviens-toi d'une chose : tout le monde n'est pas expert en cybersécurité. Dans ce genre de situation il est important de ne pas condamner ni se moquer des gens qui tombent dans ces pièges. Sensibilise en expliquant les risques, et fais-le toujours avec une approche positive.
+> Souvenez-vous d'une chose : tout le monde n'est pas expert en cybersécurité. Dans ce genre de situation il est important de ne pas condamner ni se moquer des gens qui tombent dans ces pièges. Sensibilisez en expliquant les risques, et faites-le toujours avec une approche positive.
 
 # Stage 0 - Exécution de la commande du faux installeur
 
@@ -53,7 +53,7 @@ https://haven-10.com/curl/fafbe689243ef2bc2563a9fab50b15212b077baca2427c3250b9b4
 Trois choses dans ce one-liner sont délibérées :
 
 - **L'URL est enveloppée en base64.** Ça vise l'humain, pas la stack de sécurité : la victime colle une ligne où aucun domaine n'est visible, donc il n'y a rien qui a l'air suspect ni rien à chercher avant d'appuyer sur Entrée. N'importe quel outillage qui prend la peine de décoder le base64 voit toujours l'URL, donc c'est de l'obfuscation, pas de l'évasion.
-- **`openssl base64 -d -A` plutôt que `base64 -d`.** Le flag `-A` permet à `openssl` d'avaler tout le blob sur une seule ligne, ce qu'`openssl` refuse autrement. Ça garde aussi la commande à l'écart du pattern `base64 -d` plus couramment surveillé, bien que les deux soient trivialement détectables si tu cherches l'un ou l'autre.
+- **`openssl base64 -d -A` plutôt que `base64 -d`.** Le flag `-A` permet à `openssl` d'avaler tout le blob sur une seule ligne, ce qu'`openssl` refuse autrement. Ça garde aussi la commande à l'écart du pattern `base64 -d` plus couramment surveillé, bien que les deux soient trivialement détectables si vous cherchez l'un ou l'autre.
 - **`curl | zsh`.** Le script est pipé directement dans le shell, donc il n'atterrit jamais sur le disque et l'antivirus on-access n'a aucun fichier à scanner. Le flag `-s` supprime la barre de progression, donc le terminal reste silencieux et la victime ne voit rien qui ressemble à un téléchargement.
 
 Le chemin `/curl/<64-hex>` ressemble à un token par victime plutôt qu'à un nom de fichier statique. Je n'ai pas pu le confirmer sans un second échantillon, mais sa forme, plus les en-têtes de tracking qu'on verra au stage 2, vont dans ce sens.
@@ -92,7 +92,7 @@ _EOF_
 
 Ce padding mérite une seconde d'attention, car c'est ce qui donne au script un air occupé pour un analyste qui le survole. Rien ici n'a d'effet de bord : les résultats de `sw_vers` et `uname` sont assignés et jamais lus, la boucle ne brûle que deux itérations de `$RANDOM`, et la fonction n'est jamais appelée.
 
-Le blob est la partie la plus convaincante, donc ça vaut le coup de le décoder réellement. Il donne 45 octets sans magic bytes, sans chaînes lisibles et sans structure d'aucune sorte, et aucune ligne du script ne référence jamais `v6ldfsx0`. Il est là pour te faire perdre ton temps.
+Le blob est la partie la plus convaincante, donc ça vaut le coup de le décoder réellement. Il donne 45 octets sans magic bytes, sans chaînes lisibles et sans structure d'aucune sorte, et aucune ligne du script ne référence jamais `v6ldfsx0`. Il est là pour vous faire perdre votre temps.
 
 La partie fonctionnelle fait trois lignes : un blob gzippé puis base64é, décompressé dans une variable et passé à `eval`.
 
@@ -187,7 +187,7 @@ Puisque `xattr -c` est un no-op ici, il ne nous dit rien sur ce qu'est réelleme
 
 J'ai récupéré le fichier depuis l'hôte de distribution et l'ai analysé sans jamais l'exécuter. Tout ce qui suit vient des en-têtes Mach-O, du désassemblage, et du rejeu de l'arithmétique propre au binaire dans un émulateur CPU, ce qui suffit à reconstruire les chaînes qu'il cache sans laisser une seule instruction tourner sur un vrai processus macOS.
 
-J'ai depuis soumis l'échantillon à VirusTotal, donc si tu veux le récupérer toi-même, vérifier le taux de détection actuel, ou pivoter dessus, il est disponible [ici](https://www.virustotal.com/gui/file/2546ca39aaf50e6f1e86072ac132928a315b5c3b4f0faffe21d8c93456aeef4e).
+J'ai depuis soumis l'échantillon à VirusTotal, donc si vous voulez le récupérer vous-même, vérifier le taux de détection actuel, ou pivoter dessus, il est disponible [ici](https://www.virustotal.com/gui/file/2546ca39aaf50e6f1e86072ac132928a315b5c3b4f0faffe21d8c93456aeef4e).
 
 Carte d'identité :
 
@@ -292,13 +292,13 @@ zf4dtjrdmf     z31fhxyq0j     c07t508tg1j2     c02tm2zbhx87
 16419285-2711-56f7-a9ed-f41e752e1009
 ```
 
-Ce ne sont pas des patterns génériques, ce sont des machines individuelles. Quelqu'un a soumis cette famille de malware à une sandbox ou à un service d'analyse, l'opérateur l'a remarqué, a collecté les identifiants matériels des machines qui l'ont fait, et les a codés en dur dans le build pour que ces hôtes précis ne revoient jamais le payload. Si tu fais tourner une sandbox et qu'une de ces valeurs correspond à la tienne, tu es grillé et ça vaut le coup de les faire tourner.
+Ce ne sont pas des patterns génériques, ce sont des machines individuelles. Quelqu'un a soumis cette famille de malware à une sandbox ou à un service d'analyse, l'opérateur l'a remarqué, a collecté les identifiants matériels des machines qui l'ont fait, et les a codés en dur dans le build pour que ces hôtes précis ne revoient jamais le payload. Si vous faites tourner une sandbox et qu'une de ces valeurs correspond à la vôtre, vous êtes grillé et ça vaut le coup de les faire tourner.
 
 ## La détection n'arrête pas le malware, elle casse la clé
 
 C'est la partie que j'ai trouvée vraiment maligne, et c'est la raison pour laquelle patcher les contrôles ne marche pas.
 
-Dans la plupart des malwares, un contrôle anti-analyse se termine par un branchement : si un debugger est trouvé, sortir. Tu peux déjouer ça en inversant le saut. Ici, rien de tel. Chaque contrôle qui se déclenche XOR plutôt une constante distincte dans un unique mot de flags tenu sur la pile. L'exécution continue normalement dans les deux cas, et il n'y a aucune différence visible dans le flot de contrôle.
+Dans la plupart des malwares, un contrôle anti-analyse se termine par un branchement : si un debugger est trouvé, sortir. Vous pouvez déjouer ça en inversant le saut. Ici, rien de tel. Chaque contrôle qui se déclenche XOR plutôt une constante distincte dans un unique mot de flags tenu sur la pile. L'exécution continue normalement dans les deux cas, et il n'y a aucune différence visible dans le flot de contrôle.
 
 Ce mot de flags est ensuite replié dans la clé de déchiffrement tout à la fin. La clé fait 36 octets et est construite en deux moitiés :
 
@@ -335,7 +335,7 @@ Quand tous les contrôles passent, la séquence est courte et très délibérée
 5. Il résout `OpenDefaultComponent`, `AECreateDesc`, `OSALoad`, `OSAExecute`, `OSADispose` et `CloseComponent`, ouvre le composant `'osa '` / `'scpt'` par défaut, et exécute un AppleScript compilé **à l'intérieur de son propre processus**.
 6. Il remet le buffer à zéro, le déverrouille et le démappe.
 
-Le point 5 est celui sur lequel il vaut la peine de s'arrêter. Exécuter de l'AppleScript depuis un malware se fait normalement en lançant `osascript`, ce qui est bruyant : ça crée un processus enfant avec un nom bien connu, et tous les EDR du marché le guettent. Passer directement par l'API du composant OSA signifie que le script s'exécute dans le binaire déjà en cours. Pas de processus enfant, pas d'`osascript` dans l'arbre des processus, et pas de ligne de commande à logger. De l'extérieur, tout ce que tu vois c'est un processus non signé depuis `/tmp` qui a ouvert Carbon.
+Le point 5 est celui sur lequel il vaut la peine de s'arrêter. Exécuter de l'AppleScript depuis un malware se fait normalement en lançant `osascript`, ce qui est bruyant : ça crée un processus enfant avec un nom bien connu, et tous les EDR du marché le guettent. Passer directement par l'API du composant OSA signifie que le script s'exécute dans le binaire déjà en cours. Pas de processus enfant, pas d'`osascript` dans l'arbre des processus, et pas de ligne de commande à logger. De l'extérieur, tout ce que vous voyez c'est un processus non signé depuis `/tmp` qui a ouvert Carbon.
 
 ## L'AppleScript lui-même
 
@@ -364,7 +364,7 @@ Les 32 octets nuls finaux sont le contrôle de self-hash qui passe, exactement c
 
 Avec la clé et le sel, toute la construction peut être réimplémentée de façon indépendante et elle reproduit le keystream du malware octet pour octet. Ça vaut le coup de le dire clairement, car ça veut dire que l'AppleScript peut être déchiffré hors ligne, à partir du fichier seul, sans émulation et sans rien faire tourner. L'en-tête `FasdUAS` ressort intact.
 
-La disposition de la section s'avère simple. Les offsets ci-dessous sont des offsets fichier dans la slice arm64 ; ajoute `0x100000000` pour obtenir l'adresse virtuelle qui apparaît dans le désassemblage.
+La disposition de la section s'avère simple. Les offsets ci-dessous sont des offsets fichier dans la slice arm64 ; ajoutez `0x100000000` pour obtenir l'adresse virtuelle qui apparaît dans le désassemblage.
 
 | Offset          | Contenu                                                          |
 | --------------- | ---------------------------------------------------------------- |
@@ -381,7 +381,7 @@ La disposition de la section s'avère simple. Les offsets ci-dessous sont des of
 
 Je veux être explicite sur là où cette analyse s'arrête, car la partie intéressante est aussi celle que je n'ai pas pu finir.
 
-J'ai généré un demi-méga de keystream, qui couvre 16 384 indices de bloc, et balayé toute la section de 79 304 octets contre chacun d'eux à la recherche de structure : magics Mach-O et fat, gzip, `bplist00`, en-têtes plist et XML, shebangs, URL, chemins macOS courants, noms de fichiers keychain et cookies. Sur tout cet espace de recherche il y a eu exactement **un** vrai hit, et c'était l'AppleScript que j'avais déjà. Un magic Mach-O a bien matché plus loin, mais les octets qui suivent sont du bruit, et un seul faux match est à peu près ce à quoi tu t'attendrais d'un pattern de quatre octets sur une recherche de cette taille.
+J'ai généré un demi-méga de keystream, qui couvre 16 384 indices de bloc, et balayé toute la section de 79 304 octets contre chacun d'eux à la recherche de structure : magics Mach-O et fat, gzip, `bplist00`, en-têtes plist et XML, shebangs, URL, chemins macOS courants, noms de fichiers keychain et cookies. Sur tout cet espace de recherche il y a eu exactement **un** vrai hit, et c'était l'AppleScript que j'avais déjà. Un magic Mach-O a bien matché plus loin, mais les octets qui suivent sont du bruit, et un seul faux match est à peu près ce à quoi vous vous attendriez d'un pattern de quatre octets sur une recherche de cette taille.
 
 Donc la conclusion est plus forte que « le reste est verrouillé derrière des conditions d'exécution ». Chaque autre blob est **indépendamment keyé**, et ces clés ne sont pas dans le fichier. Le binaire tel que livré ne peut pas déchiffrer ses propres données restantes.
 
@@ -389,7 +389,7 @@ Donc la conclusion est plus forte que « le reste est verrouillé derrière des 
 
 Deux lectures encore, et cette fois je penche vers la première. Soit le matériel de clé restant arrive du C2, ce qui voudrait dire qu'un binaire capturé est délibérément sans valeur à lui seul et que l'opérateur peut révoquer chaque échantillon simplement en coupant le serveur, soit les 79 Ko sont du poids mort leurre (decoy) embarqué pour faire paraître le payload substantiel. Vu le soin dépensé sur tout le reste de ce binaire, un design délibéré semble bien plus probable que 79 Ko de padding.
 
-Dans un cas comme dans l'autre, le point pratique à retenir pour quiconque regarde cette famille, c'est que le fichier seul ne livrera pas son payload, aussi propre que soit ton environnement d'analyse. Il faudrait capturer l'échange de clé, ce qui veut dire attraper l'échantillon en live sur une machine qui passe tous les contrôles, avec une capture réseau complète qui tourne.
+Dans un cas comme dans l'autre, le point pratique à retenir pour quiconque regarde cette famille, c'est que le fichier seul ne livrera pas son payload, aussi propre que soit votre environnement d'analyse. Il faudrait capturer l'échange de clé, ce qui veut dire attraper l'échantillon en live sur une machine qui passe tous les contrôles, avec une capture réseau complète qui tourne.
 
 ## Ce qu'en font les scanners
 
@@ -429,7 +429,7 @@ Quatre stages, et chacun se cache d'une manière différente : une URL envelopp�
 
 Le résumé honnête, c'est que la chaîne est cartographiée jusqu'à la dernière porte, et que cette porte porte maintenant un nom. Je sais comment le payload se protège, comment sa clé est construite, pourquoi les données restantes ne sortiront pas du fichier seul, et, avec une confiance raisonnable issue de la correspondance avec la littérature publique plutôt que du déchiffrement de cet échantillon précis, que la famille derrière est Atomic Stealer (AMOS). Ce que je n'ai toujours pas, c'est une preuve issue de ce build précis : le vrai AppleScript, la clé du second stage et la routine d'exfiltration elle-même sont tous restés hors de portée.
 
-Donc si tu bosses sur le malware macOS et que quoi que ce soit là-dedans te paraît familier, si tu as un échantillon de la même famille ou un build apparenté, ou si tu repères simplement quelque chose que j'ai mal compris, j'aimerais sincèrement t'entendre. Les corrections sont aussi bienvenues que du nouveau matériel. Le reverse engineering n'est pas mon domaine, et ce write-up ne fera que gagner à être décortiqué.
+Donc si vous bossez sur le malware macOS et que quoi que ce soit là-dedans vous paraît familier, si vous avez un échantillon de la même famille ou un build apparenté, ou si vous repérez simplement quelque chose que j'ai mal compris, j'aimerais sincèrement vous entendre. Les corrections sont aussi bienvenues que du nouveau matériel. Le reverse engineering n'est pas mon domaine, et ce write-up ne fera que gagner à être décortiqué.
 
 ---
 
@@ -485,7 +485,7 @@ Le binaire du stage 3 est [disponible sur VirusTotal](https://www.virustotal.com
 
 ## Machines d'analyse blacklistées par l'échantillon
 
-Ce ne sont pas des indicateurs de compromission. Ce sont les identifiants matériels sur lesquels le stage 3 refuse de tourner, codés en dur par l'opérateur après que ces machines ont servi à analyser un build antérieur. Si l'une d'elles est la tienne, considère-la comme grillée.
+Ce ne sont pas des indicateurs de compromission. Ce sont les identifiants matériels sur lesquels le stage 3 refuse de tourner, codés en dur par l'opérateur après que ces machines ont servi à analyser un build antérieur. Si l'une d'elles est la vôtre, considérez-la comme grillée.
 
 | Type            | Valeur                                 |
 | --------------- | -------------------------------------- |
