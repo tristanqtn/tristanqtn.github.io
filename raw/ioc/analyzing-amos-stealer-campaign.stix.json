@@ -1,0 +1,510 @@
+{
+  "type": "bundle",
+  "id": "bundle--47521fdf-3b7e-534b-b428-fa303542a019",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "name": "Tristan",
+      "identity_class": "individual",
+      "contact_information": "https://tristanqtn.github.io"
+    },
+    {
+      "type": "malware",
+      "id": "malware--639a32cb-53d9-5568-912b-5bb14fd0e733",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Atomic macOS Stealer",
+      "description": "macOS infostealer sold as MaaS, delivered here through a ClickFix fake installer. Family match based on TTP correlation with public reporting, not on decryption of this sample's payload.",
+      "is_family": true,
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/analyzing-amos-stealer-campaign/"
+        }
+      ],
+      "aliases": [
+        "AMOS"
+      ]
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--4bfe24af-782d-5218-a912-64071e3d0690",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Payload distribution host",
+      "description": "Serves stages 1 and 3.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[domain-name:value = 'haven-10.com']",
+      "pattern_type": "stix",
+      "valid_from": "2026-08-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/analyzing-amos-stealer-campaign/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--cc1f063a-2ea9-5b2d-9400-a0b29e53d36b",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--4bfe24af-782d-5218-a912-64071e3d0690",
+      "target_ref": "malware--639a32cb-53d9-5568-912b-5bb14fd0e733"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--cfefa714-baaa-5b6c-8ff0-40a5c446e519",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Telemetry host",
+      "description": "Infection beacon / victim tracking.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[domain-name:value = 'haven-vibe.com']",
+      "pattern_type": "stix",
+      "valid_from": "2026-08-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/analyzing-amos-stealer-campaign/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--b892b2dd-2d4f-5744-a9f5-24163fa62c72",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--cfefa714-baaa-5b6c-8ff0-40a5c446e519",
+      "target_ref": "malware--639a32cb-53d9-5568-912b-5bb14fd0e733"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--f080f39b-1832-5a34-a58b-6eb86ffb4060",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Stage 0 entry point",
+      "description": "Serves stage 1. Per-victim token, likely single use.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[url:value = 'https://haven-10.com/curl/fafbe689243ef2bc2563a9fab50b15212b077baca2427c3250b9b49c034e0aad']",
+      "pattern_type": "stix",
+      "valid_from": "2026-08-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/analyzing-amos-stealer-campaign/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--f3393105-1f77-547b-9536-00634f5bb908",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--f080f39b-1832-5a34-a58b-6eb86ffb4060",
+      "target_ref": "malware--639a32cb-53d9-5568-912b-5bb14fd0e733"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--6fe56bd8-1eee-5f9c-80ba-bd2bf5f9f2a9",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Stage 3 download",
+      "description": "Mach-O payload.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[url:value = 'https://haven-10.com/2kqYRM0DCrnyJgoS4gVLl_FHJRRdTUhGCbjyuYwpZ6c/kis/update']",
+      "pattern_type": "stix",
+      "valid_from": "2026-08-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/analyzing-amos-stealer-campaign/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--0420065c-4da2-5016-96b4-db634fb2f768",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--6fe56bd8-1eee-5f9c-80ba-bd2bf5f9f2a9",
+      "target_ref": "malware--639a32cb-53d9-5568-912b-5bb14fd0e733"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--7de47949-7e91-5fd2-9ff0-02b9791d6bd8",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Infection beacon",
+      "description": "POST fired before the payload fetch.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[url:value = 'https://haven-vibe.com/api/metrics/run?event=pasted']",
+      "pattern_type": "stix",
+      "valid_from": "2026-08-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/analyzing-amos-stealer-campaign/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--cda5078e-ba7c-5a8a-a882-a2dd2cdd30c5",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--7de47949-7e91-5fd2-9ff0-02b9791d6bd8",
+      "target_ref": "malware--639a32cb-53d9-5568-912b-5bb14fd0e733"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--d4c84ecf-6cd7-5221-981b-18bd16c51cbc",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Stage 1 loader",
+      "description": "Obfuscated zsh loader.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = 'b58aca0fc7ac1c12dc5eb4c81d2d2439bb0d147df9899efc60fe9c4138ae15f4']",
+      "pattern_type": "stix",
+      "valid_from": "2026-08-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/analyzing-amos-stealer-campaign/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--ee9c9bdc-6d83-5ac2-ae47-31624b8f43f9",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--d4c84ecf-6cd7-5221-981b-18bd16c51cbc",
+      "target_ref": "malware--639a32cb-53d9-5568-912b-5bb14fd0e733"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--5564d263-be3d-59b0-ac55-404199728577",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Stage 2 script",
+      "description": "Deobfuscated zsh script.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = '281870414e00e8abefafaca2bb3be289e28e4943d10329892fbe55c90f935cb5']",
+      "pattern_type": "stix",
+      "valid_from": "2026-08-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/analyzing-amos-stealer-campaign/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--5119e7c2-e9e6-57c6-976d-a06f771de4e5",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--5564d263-be3d-59b0-ac55-404199728577",
+      "target_ref": "malware--639a32cb-53d9-5568-912b-5bb14fd0e733"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--23cf4a26-14d6-50a2-bab8-3ad525e3203a",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Stage 3 Mach-O",
+      "description": "Universal Mach-O binary (x86_64 + arm64), ad-hoc signed.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = '2546ca39aaf50e6f1e86072ac132928a315b5c3b4f0faffe21d8c93456aeef4e' OR file:hashes.'SHA-1' = '0fa4ccf680210672ce370d82af503a74d68097ef' OR file:hashes.MD5 = 'dde816624bd9b3da4d4cc0d7974e03af']",
+      "pattern_type": "stix",
+      "valid_from": "2026-08-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/analyzing-amos-stealer-campaign/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--d2692d7e-21b1-58a9-bae9-db293b30e8c6",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--23cf4a26-14d6-50a2-bab8-3ad525e3203a",
+      "target_ref": "malware--639a32cb-53d9-5568-912b-5bb14fd0e733"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--e37b5b0e-ecf1-5d98-adf8-1e213d7ad480",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Stage 3 fuzzy hash",
+      "description": "Useful to find rebuilt variants.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.SSDEEP = '3072:CUBIgpuIIP2nAiVwhzOq9exGDuFbSauEXw2nCiV4hzOqtexODuFb:/agYZPuAQwhzOq9ENQuCQ4hzOqtU']",
+      "pattern_type": "stix",
+      "valid_from": "2026-08-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/analyzing-amos-stealer-campaign/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--9562540e-10fb-57da-9325-68ad7f45df5a",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--e37b5b0e-ecf1-5d98-adf8-1e213d7ad480",
+      "target_ref": "malware--639a32cb-53d9-5568-912b-5bb14fd0e733"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--bf938ea2-d61b-5955-a2b7-768bcbbafa9d",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Stage 3 arm64 slice",
+      "description": "arm64 slice only.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = 'dc62ca701401c295833215828c557dae15e7d2610a3ee4c107aaeaa97e57d71e']",
+      "pattern_type": "stix",
+      "valid_from": "2026-08-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/analyzing-amos-stealer-campaign/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--415b3b80-9c69-55aa-b544-e33ec94831b4",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--bf938ea2-d61b-5955-a2b7-768bcbbafa9d",
+      "target_ref": "malware--639a32cb-53d9-5568-912b-5bb14fd0e733"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--6a497711-b930-5af1-939c-92e00edaab06",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Stage 3 x86_64 slice",
+      "description": "x86_64 slice only.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = 'd9deda9e16f1f0e78819da6c8e840fa057de884d6e6314da6a334132673e2794']",
+      "pattern_type": "stix",
+      "valid_from": "2026-08-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/analyzing-amos-stealer-campaign/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--15317792-9075-561d-a1eb-06ff840c5b16",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--6a497711-b930-5af1-939c-92e00edaab06",
+      "target_ref": "malware--639a32cb-53d9-5568-912b-5bb14fd0e733"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--6db6eca3-205b-51e4-bf19-48688d96a40c",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Stage 3 drop path",
+      "description": "Stage 3 written to /tmp/helper, xattr -c, chmod +x, executed.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:name = 'helper' AND file:parent_directory_ref.path = '/tmp']",
+      "pattern_type": "stix",
+      "valid_from": "2026-08-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/analyzing-amos-stealer-campaign/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--016c6b08-a84c-53fa-816d-f8a71bc1175a",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--6db6eca3-205b-51e4-bf19-48688d96a40c",
+      "target_ref": "malware--639a32cb-53d9-5568-912b-5bb14fd0e733"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--16c1eeac-1f5f-50ba-a8f9-037035277e33",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Victim tracking header",
+      "description": "Per-victim identifier sent with the beacon.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[network-traffic:extensions.'http-request-ext'.request_header.'user' = 'AgIxVpYoHa0x75e70ntJinUYPQEz9sq8CjRlVdwqHL-MFy_PxI0p']",
+      "pattern_type": "stix",
+      "valid_from": "2026-08-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/analyzing-amos-stealer-campaign/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--3e95f3ed-46c5-5adb-91c0-dd9f0698dba8",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--16c1eeac-1f5f-50ba-a8f9-037035277e33",
+      "target_ref": "malware--639a32cb-53d9-5568-912b-5bb14fd0e733"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--5d3c61fa-426f-502d-890e-684cb8014268",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Build tracking header",
+      "description": "Campaign / affiliate build identifier sent with the beacon.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[network-traffic:extensions.'http-request-ext'.request_header.'BuildID' = 'AgIqxBZb-TnKd_Jro0epBynuU0_UawhKjCy0w41XWyII']",
+      "pattern_type": "stix",
+      "valid_from": "2026-08-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/analyzing-amos-stealer-campaign/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--a14dcc3b-1a8e-52f1-b929-47348d0668e4",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--5d3c61fa-426f-502d-890e-684cb8014268",
+      "target_ref": "malware--639a32cb-53d9-5568-912b-5bb14fd0e733"
+    },
+    {
+      "type": "note",
+      "id": "note--637cab1e-9a73-5170-92b2-56a58d7619b0",
+      "spec_version": "2.1",
+      "created": "2026-08-10T10:00:00.000Z",
+      "modified": "2026-08-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "content": "Stage 3 static artifacts with no STIX observable type: code signing identifier setup-2345e5dcbb6d6682548b8830d6c9194095c6b87b; Mach-O UUIDs f767520a-ae70-3058-a02b-81087307c896 (arm64) and e014fdb5-0db3-3052-8f68-2f6a1eb632bf (x86_64); embedded SHA-256(__TEXT.__text) ccf64bd8006497c59ed49c7da3a581d1d7a8ad880d684dcdd59b5944e33be031 at 0x10000c070 (arm64); PBKDF2 salt a967a8dc507282aaa53e8498c3b6606cb4308ff0efdb74cd7e1a42f99cb4e539 at 0x10000c0b0 (arm64).",
+      "object_refs": [
+        "malware--639a32cb-53d9-5568-912b-5bb14fd0e733"
+      ]
+    }
+  ]
+}

@@ -56,3 +56,44 @@ layout: default
   </nav>
   {%- endif -%}
 {%- endif -%}
+
+{%- if content contains 'language-mermaid' %}
+<script type="module">
+  // ```mermaid blocks come out of rouge as plain code. Swap them for a
+  // container before copy.js runs, then render with the site palette and
+  // re-render when the theme toggles.
+  const blocks = [...document.querySelectorAll('.prose .language-mermaid')].map((el) => {
+    const div = document.createElement('div');
+    div.className = 'mermaid-diagram';
+    div.dataset.src = el.textContent;
+    el.replaceWith(div);
+    return div;
+  });
+  const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs');
+  let n = 0;
+  async function render() {
+    const css = getComputedStyle(document.documentElement);
+    const v = (name) => css.getPropertyValue(name).trim();
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'base',
+      fontFamily: v('--mono'),
+      themeVariables: {
+        background: v('--bg'), fontFamily: v('--mono'), fontSize: '14px',
+        primaryColor: v('--bg-alt'), primaryTextColor: v('--fg'), primaryBorderColor: v('--accent'),
+        actorBkg: v('--bg-alt'), actorBorder: v('--accent'), actorTextColor: v('--fg'), actorLineColor: v('--rule'),
+        signalColor: v('--fg-dim'), signalTextColor: v('--fg'), lineColor: v('--fg-dim'),
+        noteBkgColor: v('--bg-inset'), noteBorderColor: v('--rule'), noteTextColor: v('--fg'),
+        labelBoxBkgColor: v('--bg-alt'), labelBoxBorderColor: v('--accent'), labelTextColor: v('--fg'),
+        loopTextColor: v('--fg'), sequenceNumberColor: v('--bg'),
+      },
+    });
+    for (const div of blocks) {
+      const { svg } = await mermaid.render('mmd-' + n++, div.dataset.src);
+      div.innerHTML = svg;
+    }
+  }
+  await render();
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+{%- endif %}

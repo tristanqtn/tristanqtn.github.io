@@ -13,6 +13,15 @@ ref: honest-opinion-byovd
 
 I spend my days in a SOC, and BYOVD is one of those topics that looks neat in a conference talk and lands as a headache on my desk. BYOVD stands for **"Bring Your Own Vulnerable Driver"**: you load a legitimate but vulnerable driver to operate at the lowest reachable level of the kernel, and from there you can bypass an EDR. That part is real. What I want to talk about here is the way some researchers present it, and what that framing costs the people like me who have to answer for it afterwards.
 
+![BYOVD](/assets/img/honest-opinion-byovd/cover.png)
+
+# Summary
+
+- [What is BYOVD?](#what-is-byovd)
+- [Why it bugs me in a SOC](#why-it-bugs-me-in-a-soc)
+- [Conclusion](#conclusion)
+- [References](#references)
+
 # What is BYOVD?
 
 I will not deep dive into the technical details of the way a kernel driver works, but I will give a brief overview of the concept. A **kernel driver is a piece of software that runs in the kernel space and has direct access to the hardware and system resources**. It can perform privileged operations that are not available to user-mode applications.

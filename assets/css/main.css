@@ -343,6 +343,14 @@ h4 { font-size: 0.95rem; color: var(--fg); }
 .prose h2::before { content: "## "; }
 .prose h3::before { content: "### "; }
 
+/* Dracula accents: title purple, sections pink, subsections cyan, the rest
+   green. Prefixes stay dim so the colour sits on the words only. */
+.prose > h1:first-child { color: var(--num); }
+.prose h1:not(:first-child) { color: var(--kw); font-size: 1.25rem; }
+.prose h1:not(:first-child)::before { content: "# "; color: var(--fg-dim); font-weight: 400; }
+.prose h2 { color: var(--accent-2); }
+.prose h3 { color: var(--fn); }
+
 /* --- prose ---------------------------------------------------------------- */
 /* One width for everything. Prose fills the wrap, so paragraphs, code blocks
    and tables all share the same left and right edges. */
@@ -672,3 +680,7 @@ h4 { font-size: 0.95rem; color: var(--fg); }
   .ftable td[data-label="name"]::before { content: ""; flex: 0; }
   .ftable td[data-label="name"] { font-weight: 700; margin-bottom: 0.2rem; }
 }
+
+/* --- mermaid diagrams ----------------------------------------------------- */
+.mermaid-diagram { margin: var(--gap) 0; overflow-x: auto; text-align: center; }
+.mermaid-diagram svg { max-width: 100%; height: auto; }
