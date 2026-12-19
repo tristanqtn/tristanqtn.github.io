@@ -200,6 +200,9 @@ Trois choses sont déjà faites, là, depuis un seul `GET`. Le hash bcrypt est d
 ![contrôle négatif](/assets/img/prestashop_ro_api_key/03-negative-control.png)
 *La même URL avec la clé countries-only : HTTP 401. C'est le contrôle qui fait de la trouvaille une trouvaille.*
 
+![reset_password_token vide avant toute réinitialisation](/assets/img/prestashop_ro_api_key/04-token-empty.png)
+*Référence : `GET /api/employees/1` via la clé en lecture seule, le champ du token présent et vide — aucune réinitialisation en attente.*
+
 **Étape 2. Déclenchez la réinitialisation vous-même.** Pas de clé d'API ici, pas de session, juste le formulaire public. Il faut un token CSRF, alors récupérez la page de login d'abord et réutilisez son token et son cookie jar.
 
 ```bash
@@ -233,11 +236,8 @@ Attendu :
 
 Et le voilà. C'est toute la faille en une seule réponse. Une clé `GET` only vient de lire une credential qui autorise une écriture de mot de passe sur un autre principal. Le champ qui était vide à l'étape 1 contient maintenant un token actif que je peux utiliser.
 
-![reset_password_token vide avant toute réinitialisation](/assets/img/prestashop_ro_api_key/04-token-empty.png)
-*Avant : `GET /api/employees/1` via la clé en lecture seule, le champ du token vide.*
-
 ![token de réinitialisation actif lu via une clé en lecture seule](/assets/img/prestashop_ro_api_key/04-token-read.png)
-*Après la requête : le même champ contient maintenant le token actif de 40 caractères, relu directement via la clé en lecture seule.*
+*Le même champ qui était vide à l'étape 1 contient maintenant le token actif de 40 caractères, relu directement via la clé en lecture seule.*
 
 **Étape 4. Le formulaire de réinitialisation répond à un demandeur anonyme.**
 
