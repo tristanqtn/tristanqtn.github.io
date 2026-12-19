@@ -3,7 +3,7 @@ title: "PrestaShop : prise de contrôle SuperAdmin via une clé d'API en lecture
 date: 2026-11-11 12:00:00 +0200
 description: "PrestaShop publie des hashes de mots de passe et des tokens de réinitialisation de mot de passe actifs via son API REST. Une clé d'intégration limitée à une seule ressource, avec `GET` et rien d'autre, suffit à prendre le contrôle du compte SuperAdmin. Une seconde clé, limitée de la même façon, lit le `secure_key` permanent de chaque client et le transforme en téléchargements de factures non authentifiés et en prise de contrôle de comptes invités."
 tags: [Security Research]
-draft: false
+draft: true
 lang: fr
 ref: prestashop_ro_api_key
 permalink: /fr/articles/prestashop_ro_api_key/

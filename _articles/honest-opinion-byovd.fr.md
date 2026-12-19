@@ -3,7 +3,7 @@ title: "BYOVD : une technique, pas un nouveau bypass d'EDR"
 date: 2026-08-24 12:00:00 +0200
 description: "Mon avis honnête sur le concept de BYOVD (Bring Your Own Vulnerable Driver) et ses implications pour les blue teamers."
 tags: [SOC, BYOVD]
-draft: false
+draft: true
 lang: fr
 ref: honest-opinion-byovd
 permalink: /fr/articles/honest-opinion-byovd/
