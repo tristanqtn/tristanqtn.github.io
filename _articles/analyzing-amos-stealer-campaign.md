@@ -13,6 +13,17 @@ ref: analyzing-amos-stealer-campaign
 
 This article follows a complete macOS infection chain, from a single line of shell pasted into a terminal all the way to the compiled payload waiting at the end of it. There are four stages, each with its own flavour of obfuscation, and I have tried to explain not only what each one does but why it was built that way. The last stage is where it gets genuinely interesting: an ad-hoc signed Mach-O that hides every string it uses, ships its own cryptographic stack, and ties its decryption key to the integrity of its own code.
 
+# Summary
+
+- [Context](#context)
+- [Stage 0 - Fake Installer Command Execution](#stage-0---fake-installer-command-execution)
+- [Stage 1 - Obfuscated zsh loader](#stage-1---obfuscated-zsh-loader)
+- [Stage 2 - Beacon and payload fetch](#stage-2---beacon-and-payload-fetch)
+- [Stage 3 - The Mach-O payload](#stage-3---the-mach-o-payload)
+- [Identifying the payload - Atomic Stealer (AMOS)](#identifying-the-payload---atomic-stealer-amos)
+- [Conclusion](#conclusion)
+- [Indicators of Compromise](#indicators-of-compromise)
+
 # Context
 
 Fake installers are currently one of the preferred ways of distributing malware. You only have to look at the [*Claude Code*](https://code.claude.com/docs/en/quickstart) installation guide to see how easy it is to push malware from a domain that mimics a legitimate name. If you want to dig into that specific pattern, I recommend reading this [article](https://www.trendmicro.com/fr_fr/research/26/e/installfix-and-claude-code.html).
@@ -24,16 +35,6 @@ The example presented here is slightly different. Someone I know was looking for
 This delivery pattern has a name: **ClickFix**. The site tells the visitor to copy a command and paste it into Terminal, usually framed as a fix, an activation step, or a captcha. The victim performs the execution themselves, which means no download prompt, no double-click warning, and no installer for the operating system to vet.
 
 > Remember one thing: not everybody is a cybersecurity expert. In this kind of situation it is important not to condemn or make fun of the people who fall into these traps. Raise awareness by explaining the risks, and always do it with a positive approach.
-
-# Summary
-
-- [Stage 0 - Fake Installer Command Execution](#stage-0---fake-installer-command-execution)
-- [Stage 1 - Obfuscated zsh loader](#stage-1---obfuscated-zsh-loader)
-- [Stage 2 - Beacon and payload fetch](#stage-2---beacon-and-payload-fetch)
-- [Stage 3 - The Mach-O payload](#stage-3---the-mach-o-payload)
-- [Identifying the payload - Atomic Stealer (AMOS)](#identifying-the-payload---atomic-stealer-amos)
-- [Conclusion](#conclusion)
-- [Indicators of Compromise](#indicators-of-compromise)
 
 # Stage 0 - Fake Installer Command Execution
 
