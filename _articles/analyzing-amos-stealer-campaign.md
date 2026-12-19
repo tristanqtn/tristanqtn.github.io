@@ -17,6 +17,8 @@ This article follows a complete macOS infection chain, from a single line of she
 
 Fake installers are currently one of the preferred ways of distributing malware. You only have to look at the [*Claude Code*](https://code.claude.com/docs/en/quickstart) installation guide to see how easy it is to push malware from a domain that mimics a legitimate name. If you want to dig into that specific pattern, I recommend reading this [article](https://www.trendmicro.com/fr_fr/research/26/e/installfix-and-claude-code.html).
 
+![0 days without somebody getting pwned by fake installers](/assets/img/analyzing-amos-stealer-campaign/cover.png)
+
 The example presented here is slightly different. Someone I know was looking for a cracked version of one of the tools in the Adobe Creative Cloud Suite (this is a bad idea, please don't do that). They told me the installation method was really simple: a single command to paste into the terminal. Luckily they never ran it, so I got a clean copy of the entry point. I decided to reverse the infection chain to show concretely what that one paste would have cost them.
 
 This delivery pattern has a name: **ClickFix**. The site tells the visitor to copy a command and paste it into Terminal, usually framed as a fix, an activation step, or a captcha. The victim performs the execution themselves, which means no download prompt, no double-click warning, and no installer for the operating system to vet.
@@ -494,4 +496,4 @@ These are not indicators of compromise. They are the hardware identifiers stage 
 
 ---
 
-*Reverse engineering isn't my specialty, and part of the work on the stage 3 binary was done with AI assistance. Everything that could be verified independently - the hashes, the self-hash comparison, the key derivation - was verified, and nothing here rests on a model's assertion alone.*
+The full IOC list is available in STIX 2.1 format: [`ioc/analyzing-amos-stealer-campaign.stix.json`](/files/ioc/analyzing-amos-stealer-campaign.stix.json.html) ([raw](/raw/ioc/analyzing-amos-stealer-campaign.stix.json)).

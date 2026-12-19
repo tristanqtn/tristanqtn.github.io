@@ -5,7 +5,7 @@ description: "PrestaShop publishes password hashes and live password reset token
 tags: [Security Research]
 draft: false
 lang: en
-ref: prestashop
+ref: prestashop_ro_api_key
 
 ---
 
@@ -15,7 +15,18 @@ I spend most of my time on the blue side, but every now and then I go digging th
 
 The short version: if a shop has the webservice enabled, an API key that was deliberately locked down to read-only on a single resource is enough to take over the SuperAdmin account. A second key, scoped just as tightly, lets anyone download other customers' invoices with no session at all and hijack guest accounts. Neither of these needs a misconfigured key. The keys are configured exactly the way a careful integrator *should* configure them. That's the part I find interesting, so let me walk you through it.
 
-![A read-only API key that owns the entire back office](/assets/img/prestashop/meme-readonly-key.svg)
+![One read-only API key to rule them all](/assets/img/prestashop_ro_api_key/meme-readonly-key.png)
+
+# Summary
+
+- [What PrestaShop is](#what-prestashop-is)
+- [The root cause in one screen of code](#the-root-cause-in-one-screen-of-code)
+- [Flaw 1: employees key to back office administrator](#flaw-1-employees-key-to-back-office-administrator)
+- [Flaw 2: customers key to other people's documents and accounts](#flaw-2-customers-key-to-other-peoples-documents-and-accounts)
+- [What this is not](#what-this-is-not)
+- [The fix](#the-fix)
+- [The lab](#the-lab)
+- [Takeaway](#takeaway)
 
 # What PrestaShop is
 
@@ -183,10 +194,10 @@ Expected, trimmed to the fields that matter:
 
 Three things are already done, right here, from one `GET`. The bcrypt hash is disclosed. The target picks itself, because `id_profile=1` is SuperAdmin, so I never had to guess who to go after. And the token field is present and empty, because no reset is pending yet.
 
-![employees API response](/assets/img/prestashop/02-employees-api.png)
+![employees API response](/assets/img/prestashop_ro_api_key/02-employees-api.png)
 *The `(employees, GET)` key returning `passwd` and `reset_password_token` in the clear. One grant, full staff table.*
 
-![negative control](/assets/img/prestashop/03-negative-control.png)
+![negative control](/assets/img/prestashop_ro_api_key/03-negative-control.png)
 *The same URL with the countries-only key: HTTP 401. This is the control that makes the finding a finding.*
 
 **Step 2. Trigger the reset yourself.** No API key here, no session, just the public form. It needs a CSRF token, so fetch the login page first and reuse its token and cookie jar.
@@ -219,7 +230,7 @@ Expected:
 
 And there it is. This is the whole flaw in a single response. A `GET` only key just read a credential that authorises a password write on another principal. The field that was empty in step 1 now holds a live token I can use.
 
-![live reset token read through a read-only key](/assets/img/prestashop/04-reset-token-read.png)
+![live reset token read through a read-only key](/assets/img/prestashop_ro_api_key/04-reset-token-read.png)
 *Before and after. Left: the token field empty. Right: the same field holding the live 40 character token, read back through the read-only key.*
 
 **Step 4. The reset form answers an anonymous requester.**
@@ -231,7 +242,7 @@ curl -s -o /dev/null -w '%{http_code} %{size_download}\n' \
 
 Expected: `200 13863`. That's a password form, served with no session at all.
 
-![reset form served anonymously](/assets/img/prestashop/05-reset-form.png)
+![reset form served anonymously](/assets/img/prestashop_ro_api_key/05-reset-form.png)
 *The reset password form in a private window, token in the address bar, no login wall in front of it.*
 
 **Step 5. Set a password, then sign in.** Same CSRF dance as before, this time pulling the token from the reset page.
@@ -256,7 +267,7 @@ grep -c -E 'Dashboard|Catalog|Customers|Modules|Advanced Parameters' bo.html
 
 Expected: `200` on the reset, then `200 158471` on the login, then `5` menu entries matched. That session is SuperAdmin.
 
-![back office dashboard](/assets/img/prestashop/06-backoffice.png)
+![back office dashboard](/assets/img/prestashop_ro_api_key/06-backoffice.png)
 *The back office dashboard, logged in with the attacker-chosen password. Full left menu, including Modules and Advanced Parameters.*
 
 From a SuperAdmin session, installing a module is a supported path to code execution on the host, so this doesn't stop at the admin panel. And the legitimate owner is now locked out of the account whose password just got rewritten.
@@ -362,7 +373,7 @@ customers returned: 10
 PASS  secure_key disclosed for EVERY customer (10/10)
 ```
 
-![customers API response](/assets/img/prestashop/07-customers-api.png)
+![customers API response](/assets/img/prestashop_ro_api_key/07-customers-api.png)
 *One request, every customer, each with their `secure_key` and `passwd`.*
 
 **Step 2. Download another customer's invoice with no session.**
@@ -384,7 +395,7 @@ Expected:
 
 That PDF carries the victim's full billing and delivery address and their purchase history. No session was involved in getting it.
 
-![cross-customer invoice](/assets/img/prestashop/08-invoice.png)
+![cross-customer invoice](/assets/img/prestashop_ro_api_key/08-invoice.png)
 *Another customer's invoice PDF, address block visible, pulled with no cookie sent.*
 
 **Step 3. The controls that make it a vulnerability.** Same discipline as flaw 1, prove it's the key doing the work.
@@ -405,7 +416,7 @@ The invoice was not found.
 
 A wrong key is correctly refused, and a missing key hits the login gate. So the API-read key is precisely the thing that bypasses authentication, nothing else.
 
-![invoice controls](/assets/img/prestashop/09-invoice-controls.png)
+![invoice controls](/assets/img/prestashop_ro_api_key/09-invoice-controls.png)
 *Both controls in one capture: a wrong key refused, a missing key redirected to login. This is what separates it from CVE-2024-34717.*
 
 **Step 4. Enumeration oracle.** Replay one key across order ids.
@@ -519,17 +530,6 @@ The thing I keep coming back to is this: the configuration that produces both fl
 The underlying pattern is worth naming, because it isn't specific to PrestaShop at all. When a serialization layer derives its output from the storage schema, every new column gets published by default, and your security now depends on every author remembering to opt out, forever. The invariant here was understood, I want to stress that. Three resources use `hidden_fields`, and two other components strip the same fields by hand. It was simply unenforced on the classes that mattered, because nothing *made* it enforced.
 
 There's a related instance of the exact same shape sitting one directory over. `src/PrestaShopBundle/Routing/Linter/AdminRouteProvider.php:38` skips any route whose name doesn't begin with `admin_`, so the security linter is structurally blind to every module route. Same failure mode: an invariant enforced by convention, with no mechanism to catch an omission. Convention isn't enforcement, and that gap is where both of these flaws lived.
-
----
-
-# Disclosure
-
-I reported this privately to `security-core@prestashop.com` on 2026-11-06, with the advisory, the evidence set and a full reproduction kit. The report was reviewed and rejected, so there's no embargo left to honour, which is why I'm writing it up here instead. The bug bounty programme is paused right now, so this was never about a payout. I still stand by the findings, every one of them is reproducible against a stock 9.2.0, and I'd happily re-test a patch if one ever lands.
-
-Proposed vectors, which I'm deferring to the PrestaShop security team for final scoring:
-
-- Flaw 1: `CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:H`, 8.5 High. The `AC:H` is solely for the admin directory.
-- Flaw 2: `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:L/A:N`, 8.5 High.
 
 ---
 

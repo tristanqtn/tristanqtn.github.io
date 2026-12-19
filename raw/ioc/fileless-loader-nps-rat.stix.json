@@ -1,0 +1,996 @@
+{
+  "type": "bundle",
+  "id": "bundle--f96341f4-2b7a-5553-9e54-84f110f269cf",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "name": "Tristan",
+      "identity_class": "individual",
+      "contact_information": "https://tristanqtn.github.io"
+    },
+    {
+      "type": "malware",
+      "id": "malware--565dfc46-420a-5699-aaf8-0aae052da16a",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "SNOWLIGHT",
+      "description": "Multi-architecture Linux dropper. Registers with the C2 over a 40-byte frame (6-byte arch tag, 2-byte big-endian port, 32-byte NUL-padded IP), receives the payload over cleartext HTTP, runs it fileless from anonymous RWX memory and renames itself [kworker/2] via prctl(PR_SET_NAME).",
+      "is_family": true,
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "malware",
+      "id": "malware--1beef3f3-e912-5669-ae4b-b2056da60f5e",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "VShell",
+      "description": "garble-obfuscated Go RAT built on the nps (ehang-io/nps) intranet proxy framework: encrypted beacon on 443, SOCKS5 pivot, remote shell, file transfer. Family label is high-likelihood, based on campaign behaviour rather than a code-level diff.",
+      "is_family": true,
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--041a3135-0b93-528d-b026-c9bab6e26371",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "C2 server",
+      "description": "SNOWLIGHT/VShell C2, nps server behind NGINX. Ports 443 (C2) and 9191 (nps web console, HTTP Basic). M247 (AS9009), Hong Kong.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[ipv4-addr:value = '193.239.86.140']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--695a22b9-1f27-59d1-a07c-9ec1c286d6ba",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--041a3135-0b93-528d-b026-c9bab6e26371",
+      "target_ref": "malware--1beef3f3-e912-5669-ae4b-b2056da60f5e"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--8d9f398f-9271-519b-9945-46c2df8e4915",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Loader URL",
+      "description": "Stage 1 shell loader, fetched by the persistence one-liner.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[url:value = 'http://193.239.86.140:443/slt']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--d230f55f-c271-5a7e-b695-f289acb1d2b1",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--8d9f398f-9271-519b-9945-46c2df8e4915",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--fe122fdc-976e-5caf-a2b1-39e907f8a32e",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Dropper download URL (linux_amd64)",
+      "description": "SNOWLIGHT dropper download for linux_amd64.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[url:value = 'http://193.239.86.140:443/?h=193.239.86.140&p=443&t=tcp&a=l64&stage=true']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--e05283c8-5041-5017-a336-cbe7d1efca14",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--fe122fdc-976e-5caf-a2b1-39e907f8a32e",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--6d4b9245-f1c4-5823-835a-e83a9430004e",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Dropper download URL (linux_i386)",
+      "description": "SNOWLIGHT dropper download for linux_i386.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[url:value = 'http://193.239.86.140:443/?h=193.239.86.140&p=443&t=tcp&a=l32&stage=true']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--c89a9345-fa17-590c-a22c-30f02affe22a",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--6d4b9245-f1c4-5823-835a-e83a9430004e",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--89d7d16f-c18f-5dfd-a08e-026b49089069",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Dropper download URL (linux_arm64)",
+      "description": "SNOWLIGHT dropper download for linux_arm64.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[url:value = 'http://193.239.86.140:443/?h=193.239.86.140&p=443&t=tcp&a=a64&stage=true']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--edf859ac-6f03-5b97-8e0f-d932837adba9",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--89d7d16f-c18f-5dfd-a08e-026b49089069",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--0de83dc6-3a54-5039-9877-2470d1fb4b9f",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Dropper download URL (linux_arm)",
+      "description": "SNOWLIGHT dropper download for linux_arm.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[url:value = 'http://193.239.86.140:443/?h=193.239.86.140&p=443&t=tcp&a=a32&stage=true']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--9139d206-3903-5cd6-97f8-80d118f03fde",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--0de83dc6-3a54-5039-9877-2470d1fb4b9f",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--0f5dd15c-d308-5207-b2aa-d189e21eba7b",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Dropper download URL (windows_amd64)",
+      "description": "SNOWLIGHT dropper download for windows_amd64.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[url:value = 'http://193.239.86.140:443/?h=193.239.86.140&p=443&t=tcp&a=w64&stage=true']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--3004282b-1d0e-5f0a-8fd2-be5ec7cf0db9",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--0f5dd15c-d308-5207-b2aa-d189e21eba7b",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--255eafaf-0e92-58ae-8169-f8c5ef6fad8e",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Dropper download URL (windows_i386)",
+      "description": "SNOWLIGHT dropper download for windows_i386.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[url:value = 'http://193.239.86.140:443/?h=193.239.86.140&p=443&t=tcp&a=w32&stage=true']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--5e578da0-dc3a-5260-8231-c2b60be8ab77",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--255eafaf-0e92-58ae-8169-f8c5ef6fad8e",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--77bd4a5b-02c3-5ab6-9b3e-e43633e9b990",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "SNOWLIGHT dropper (linux_amd64)",
+      "description": "SNOWLIGHT dropper, linux_amd64 build.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = 'f1fb5ec1fbbec957c09e6129650a12564b0b8a42369244e01e335d3d73f8d8d0']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--9c2e07d0-229b-5e9b-a1ae-5184a74fd773",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--77bd4a5b-02c3-5ab6-9b3e-e43633e9b990",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--587d5373-3385-54b4-920b-8b904b73be30",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "SNOWLIGHT dropper (linux_i386)",
+      "description": "SNOWLIGHT dropper, linux_i386 build.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = '79dd6c9aff75a3c13fec5b75b513f12f86b1b2bbd281eda04832075fa16ebcf0']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--ba0224d8-365c-50e9-b0e8-c907d4c0938a",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--587d5373-3385-54b4-920b-8b904b73be30",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--2a14783c-8ec2-5a06-ab5b-5353073e0541",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "SNOWLIGHT dropper (linux_arm64)",
+      "description": "SNOWLIGHT dropper, linux_arm64 build.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = '42a3cc125ca4abe72851e87929a2258c52335fb122f4b4257577219bbd0324f3']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--c29bd83c-d569-54cc-8d49-e18d71308ee3",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--2a14783c-8ec2-5a06-ab5b-5353073e0541",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--a3d954a8-2d22-50cb-aaf5-b487b0b7ffb5",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "SNOWLIGHT dropper (linux_arm)",
+      "description": "SNOWLIGHT dropper, linux_arm build.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = '5ed54f839da921f93a0187399de4339bb38a7c827c8593c2115a0bb4912ee9dc']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--71507ae1-0923-59d9-908d-6d9fd43500ef",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--a3d954a8-2d22-50cb-aaf5-b487b0b7ffb5",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--82555314-b9a7-56a6-a931-43ae25eabfe9",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "SNOWLIGHT dropper (windows_amd64)",
+      "description": "SNOWLIGHT dropper, windows_amd64 build.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = '8e288fb76e1552b2c695e2e77ba1eee4fd55056c292cf2e5138e773bacbb09a5']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--03843021-2dbb-5061-95f1-688d516aedf9",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--82555314-b9a7-56a6-a931-43ae25eabfe9",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--66cea8f7-ed50-503a-a377-15de26aa3ac9",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "SNOWLIGHT dropper (windows_i386)",
+      "description": "SNOWLIGHT dropper, windows_i386 build.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = '1c5274e8464c3f70075d52d6d4d72c6f6aa8c1a8c917f3a690e95fc37633b910']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--a10cbbcd-85c5-5538-970e-4f4161f63763",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--66cea8f7-ed50-503a-a377-15de26aa3ac9",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--b19792dc-e9dd-50c4-825b-9bae57510ae6",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "VShell payload (l64, decoded)",
+      "description": "Stage 2 payload for the l64 registration, after decoding (stage2_l64.bin). Self-reports as v3.0.2.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = 'e3247e92233fb8487d5d440cdf25d602caf9d6add7a7807ef1f51761432e5393']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--02b6a945-91f9-5824-9466-14af38941ae0",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--b19792dc-e9dd-50c4-825b-9bae57510ae6",
+      "target_ref": "malware--1beef3f3-e912-5669-ae4b-b2056da60f5e"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--82bbbea7-57d4-5c39-86a7-da1df42e884c",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "VShell payload (l32, decoded)",
+      "description": "Stage 2 payload for the l32 registration, after decoding (stage2_l32.bin). Self-reports as v3.0.2.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = 'bc35bcfcc631ce2384b47d5ea1998397ed2165d827c22a949ef95c555eaca465']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--7850102b-33d0-5b3f-8936-0192c6fb2a49",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--82bbbea7-57d4-5c39-86a7-da1df42e884c",
+      "target_ref": "malware--1beef3f3-e912-5669-ae4b-b2056da60f5e"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--282b8fb1-40c6-5c64-b5f8-a6e7b5e8cec1",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "VShell payload (a64, decoded)",
+      "description": "Stage 2 payload for the a64 registration, after decoding (stage2_a64.bin). Self-reports as v3.0.2.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = 'f941409e92646e2c28fb15be72d544a8e28868c754d478e2cdf5f890c1390dbf']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--62d03be4-2782-543b-83a6-b53a412c7040",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--282b8fb1-40c6-5c64-b5f8-a6e7b5e8cec1",
+      "target_ref": "malware--1beef3f3-e912-5669-ae4b-b2056da60f5e"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--7ca0c5e7-1d1d-5f55-9264-a18219d316f3",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "VShell payload (a32, decoded)",
+      "description": "Stage 2 payload for the a32 registration, after decoding (stage2_a32.bin). Self-reports as v3.0.2.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = '8293c23545ebe28fed3401e69747d87fabe54fbe76125bf7f52fdc05beb4512d']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--2777d3e3-34a1-557f-954c-e3fc9f951c9f",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--7ca0c5e7-1d1d-5f55-9264-a18219d316f3",
+      "target_ref": "malware--1beef3f3-e912-5669-ae4b-b2056da60f5e"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--d10a5895-af4a-59cd-8632-8fafd9e7538a",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "VShell payload (w64, decoded)",
+      "description": "Stage 2 payload for the w64 registration, after decoding (stage2_w64.bin). Self-reports as v3.0.2.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = '387276e3786780ad695e8b6759166071a809843578dc5e9d6e584431bb8185da']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--e513433d-7765-5d63-960e-135d9263dde9",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--d10a5895-af4a-59cd-8632-8fafd9e7538a",
+      "target_ref": "malware--1beef3f3-e912-5669-ae4b-b2056da60f5e"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--1fe3124d-0a12-52ed-be12-f960eb2fc9ce",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "VShell payload (w32, decoded)",
+      "description": "Stage 2 payload for the w32 registration, after decoding (stage2_w32.bin). Self-reports as v3.0.2.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = 'c334006c4c4c05bb2eebdee1810fdd9d68e20d400387aa5b37d7ca26945a9c4d']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--2841ec31-0c35-5439-94e7-334e71f8ee74",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--1fe3124d-0a12-52ed-be12-f960eb2fc9ce",
+      "target_ref": "malware--1beef3f3-e912-5669-ae4b-b2056da60f5e"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--8ea57cb8-28ae-5380-89f7-0d5b902c081d",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Loader script",
+      "description": "Stage 1 shell loader served at /slt.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = '177f2d79e33408fe4a04f4f9e76382168d2c3454c56b46b29c8bc1b6e647ab49']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--2929b465-6f2b-5aed-9885-da0f41b891b1",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--8ea57cb8-28ae-5380-89f7-0d5b902c081d",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--955d0bae-40a1-54f9-a42c-ed3f3221f560",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Webshell z.php",
+      "description": "PHP webshell written into modules/ps_facetedsearch/ by the CVE-2026-54159 gadget chain.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = '00ebe819ab51bf33cf2f5bc9b5fac4084f9e18f8a568fbc0d34f078a949e526b']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--a398f5e6-a260-5267-8bd4-65f006c6c3ab",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Exploitation source",
+      "description": "IP that sent the CVE-2026-54159 deserialization request (ps_facetedsearch slider filter).",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[ipv4-addr:value = '13.250.207.208']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--00bec732-2148-5bb6-8a28-899e09225513",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Connectivity check",
+      "description": "Seen in a Python command used to check connectivity to the C2.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[ipv4-addr:value = '23.151.104.249']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--0c5ffde6-4d85-5e56-8757-909564acafc0",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Connectivity check",
+      "description": "Seen in a Python command used to check connectivity to the C2.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[ipv4-addr:value = '44.222.248.204']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--05ad62e3-6f25-5029-a3b6-e078f49eca78",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Loader on disk",
+      "description": "Persistence drops the loader to /tmp/.slt and runs it with setsid sh.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:name = '.slt' AND file:parent_directory_ref.path = '/tmp']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--202d6282-aa4a-58fb-b228-0219eb88164f",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--05ad62e3-6f25-5029-a3b6-e078f49eca78",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--595b509d-3888-552f-a28c-137d66e0e73d",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "Dropper filename",
+      "description": "Dropper filename written by the loader.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:name = '8a1736b5tcp']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--2bd19afe-aa30-5d8c-81fd-70c590648a94",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--595b509d-3888-552f-a28c-137d66e0e73d",
+      "target_ref": "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--3eb0c1e1-d3f9-5171-87cc-12a7fecc784b",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "VShell payload (l64, raw)",
+      "description": "Stage 2 payload for the l64 registration, as streamed by the C2 (before decoding).",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = 'a4be8f430cae6901068262ec78788a1fa0ae227397efcb02a4465eedae541795']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--b5c7138d-6a64-5678-8ab9-170c0100922c",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--3eb0c1e1-d3f9-5171-87cc-12a7fecc784b",
+      "target_ref": "malware--1beef3f3-e912-5669-ae4b-b2056da60f5e"
+    },
+    {
+      "type": "indicator",
+      "id": "indicator--2b6b6169-25cb-5f8f-88a4-d54f0cd8734c",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "VShell payload (l32, raw)",
+      "description": "Stage 2 payload for the l32 registration, as streamed by the C2 (before decoding).",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[file:hashes.'SHA-256' = '83f5a5efa76137601674025d65a6846cc5cb55722fc663795d6702aecdcf16ea']",
+      "pattern_type": "stix",
+      "valid_from": "2026-07-10T10:00:00.000Z",
+      "external_references": [
+        {
+          "source_name": "tristanqtn.github.io",
+          "url": "https://tristanqtn.github.io/articles/fileless-loader-nps-rat/"
+        }
+      ]
+    },
+    {
+      "type": "relationship",
+      "id": "relationship--07183388-2a6e-50db-8cd8-633bb71cb5eb",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "relationship_type": "indicates",
+      "source_ref": "indicator--2b6b6169-25cb-5f8f-88a4-d54f0cd8734c",
+      "target_ref": "malware--1beef3f3-e912-5669-ae4b-b2056da60f5e"
+    },
+    {
+      "type": "note",
+      "id": "note--5acf2c9d-1ed4-5c6a-8a78-cc32081ca656",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "content": "Process masquerade: [kworker/2] set via prctl(PR_SET_NAME) by both dropper and payload. Not published as an indicator on its own: a real kworker thread has no user-space binary, look for a [kworker/*] process with a non-empty /proc/<pid>/exe instead.",
+      "object_refs": [
+        "malware--565dfc46-420a-5699-aaf8-0aae052da16a"
+      ]
+    },
+    {
+      "type": "vulnerability",
+      "id": "vulnerability--6e2ab9a9-f4bc-5694-8c9d-3c83175dc580",
+      "spec_version": "2.1",
+      "created": "2026-07-10T10:00:00.000Z",
+      "modified": "2026-07-10T10:00:00.000Z",
+      "created_by_ref": "identity--2fcc094b-2e20-5a0c-8d62-7b047725b365",
+      "name": "CVE-2026-54159",
+      "description": "PHP object injection in the PrestaShop ps_facetedsearch module (>= 3.0.0, < 4.0.4): slider filter values from the URL are cached serialized and read back with unserialize() in getFromCache(), allowing unauthenticated RCE. Exploited as a 0-day for initial access in this intrusion. Fixed in 4.0.4.",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-54159"
+        },
+        {
+          "source_name": "github",
+          "external_id": "GHSA-m5f5-28qr-9g9r",
+          "url": "https://github.com/advisories/GHSA-m5f5-28qr-9g9r"
+        }
+      ]
+    }
+  ]
+}

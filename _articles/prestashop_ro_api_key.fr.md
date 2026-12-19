@@ -1,12 +1,12 @@
 ---
 title: "PrestaShop : prise de contrôle SuperAdmin via une clé d'API en lecture seule"
 date: 2026-11-11 12:00:00 +0200
-description: "PrestaShop publie des hashes de mots de passe et des jetons de réinitialisation de mot de passe actifs via son API REST. Une clé d'intégration limitée à une seule ressource, avec `GET` et rien d'autre, suffit à prendre le contrôle du compte SuperAdmin. Une seconde clé, limitée de la même façon, lit le `secure_key` permanent de chaque client et le transforme en téléchargements de factures non authentifiés et en prise de contrôle de comptes invités."
+description: "PrestaShop publie des hashes de mots de passe et des tokens de réinitialisation de mot de passe actifs via son API REST. Une clé d'intégration limitée à une seule ressource, avec `GET` et rien d'autre, suffit à prendre le contrôle du compte SuperAdmin. Une seconde clé, limitée de la même façon, lit le `secure_key` permanent de chaque client et le transforme en téléchargements de factures non authentifiés et en prise de contrôle de comptes invités."
 tags: [Security Research]
 draft: false
 lang: fr
-ref: prestashop
-permalink: /fr/articles/prestashop/
+ref: prestashop_ro_api_key
+permalink: /fr/articles/prestashop_ro_api_key/
 ---
 
 # Introduction
@@ -15,7 +15,18 @@ Je passe le plus clair de mon temps côté blue, mais de temps en temps je vais 
 
 La version courte : si une boutique a le webservice activé, une clé d'API délibérément verrouillée en lecture seule sur une seule ressource suffit à prendre le contrôle du compte SuperAdmin. Une seconde clé, limitée tout aussi strictement, permet à n'importe qui de télécharger les factures d'autres clients sans aucune session et de détourner des comptes invités. Aucune de ces deux failles n'a besoin d'une clé mal configurée. Les clés sont configurées exactement de la façon dont un intégrateur soigneux *devrait* les configurer. C'est la partie que je trouve intéressante, alors laisse-moi te dérouler ça.
 
-![Une clé d'API en lecture seule qui possède tout le back office](/assets/img/prestashop/meme-readonly-key.svg)
+![One read-only API key to rule them all](/assets/img/prestashop_ro_api_key/meme-readonly-key.png)
+
+# Sommaire
+
+- [Ce qu'est PrestaShop](#ce-quest-prestashop)
+- [La cause racine en un écran de code](#la-cause-racine-en-un-écran-de-code)
+- [Faille 1 : clé employees vers administrateur du back office](#faille-1--clé-employees-vers-administrateur-du-back-office)
+- [Faille 2 : clé customers vers les documents et comptes d'autres personnes](#faille-2--clé-customers-vers-les-documents-et-comptes-dautres-personnes)
+- [Ce que ce n'est pas](#ce-que-ce-nest-pas)
+- [Le correctif](#le-correctif)
+- [Le labo](#le-labo)
+- [À retenir](#à-retenir)
 
 # Ce qu'est PrestaShop
 
@@ -62,7 +73,7 @@ Bon, `Customer` porte bien `'setter' => false` sur `secure_key` à `classes/Cust
 
 ## Portée mesurée
 
-Je ne voulais pas estimer ça à l'œil, alors j'ai écrit un harnais qui parse la vraie table des ressources et la vraie `$definition` de chaque classe, puis fait tourner la boucle de promotion ci-dessus mot pour mot. Sur les 64 ressources enregistrées, six portent des champs contenant des secrets et ne déclarent aucun `hidden_fields` :
+Je ne voulais pas estimer ça à l'œil, alors j'ai écrit un harness qui parse la vraie table des ressources et la vraie `$definition` de chaque classe, puis fait tourner la boucle de promotion ci-dessus mot pour mot. Sur les 64 ressources enregistrées, six portent des champs contenant des secrets et ne déclarent aucun `hidden_fields` :
 
 ```
   carts              class=Cart           -> secure_key
@@ -80,7 +91,7 @@ Je ne voulais pas estimer ça à l'œil, alors j'ai écrit un harnais qui parse 
   stock_movements  ["referer","employee_firstname","employee_lastname"]
 ```
 
-`order_details` est mon illustration préférée de la façon dont ça arrive en pratique. L'auteur a bien utilisé `hidden_fields` là, pour cacher deux colonnes d'affichage de taxe, et dans la même déclaration a laissé `download_hash` exposé. `download_hash` est le jeton de capacité que consomme `GetFileController`. Donc le mécanisme était juste là devant eux, utilisé pour des colonnes cosmétiques, et le vrai secret est passé au travers.
+`order_details` est mon illustration préférée de la façon dont ça arrive en pratique. L'auteur a bien utilisé `hidden_fields` là, pour cacher deux colonnes d'affichage de taxe, et dans la même déclaration a laissé `download_hash` exposé. `download_hash` est le capability token que consomme `GetFileController`. Donc le mécanisme était juste là devant eux, utilisé pour des colonnes cosmétiques, et le vrai secret est passé au travers.
 
 Et voici la chose qui vend vraiment l'affaire : le propre code du projet est en désaccord avec sa propre API. `src/Adapter/Customer/QueryHandler/SearchCustomersHandler.php:105` retire ces mêmes cinq champs, sous un commentaire qui dit littéralement *« Removing some information that could be considered a security risk »*. `classes/controller/FrontController.php:1704` retire `secure_key` et `passwd` du presenter du front office. Donc deux composants dans la base de code traitent ça comme des secrets. Un troisième les publie à quiconque a une clé en lecture seule.
 
@@ -102,15 +113,15 @@ Je veux être honnête sur le prérequis 3, car c'est celui qui plafonne la sév
 
 Le répertoire du back office est un nom de répertoire du système de fichiers. `admin-dev/index.php:14` fait `define('_PS_ADMIN_DIR_', __DIR__)`. Je suis allé chercher la valeur installée dans `ps_configuration`, `ps_employee` et `ps_shop_url` et je n'ai rien eu en retour. Elle n'est dans aucune colonne de base de données, ce qui veut dire qu'aucune ressource webservice ne peut la fuiter. L'image Docker officielle la randomise aussi ; la mienne est tombée sur `admin782iqhyjytstwb5k5yi`.
 
-Donc il faut l'obtenir hors bande. C'est de l'obscurité, pas de l'authentification, et je veux être clair sur la distinction. Elle n'est jamais rotée, et elle fuite dans les en-têtes Referer, l'historique du navigateur, les favoris, les logs de proxy, les sauvegardes et les tickets de support. Mais ça reste une vraie barrière, et c'est exactement pourquoi je propose `AC:H` et ne crie pas « critique ».
+Donc il faut l'obtenir out-of-band. C'est de l'obscurité, pas de l'authentification, et je veux être clair sur la distinction. Elle n'est jamais rotée, et elle fuite dans les en-têtes Referer, l'historique du navigateur, les favoris, les logs de proxy, les sauvegardes et les tickets de support. Mais ça reste une vraie barrière, et c'est exactement pourquoi je propose `AC:H` et ne crie pas « critique ».
 
 Le prérequis 1 est une vraie limite aussi. Une boutique qui n'a jamais activé le webservice n'est tout simplement affectée par aucune des deux failles. Pas de webservice, pas de problème.
 
 **Mais voici ce qui compte : la faille ne dépend pas du prérequis 3.** Retire complètement le répertoire du tableau et la prise de contrôle complète disparaît, c'est sûr. Mais une clé d'intégration en lecture seule divulgue toujours le hash bcrypt, l'adresse email et l'id de profil de chaque employé. Cette partie n'a besoin que des prérequis 1 et 2, et ça seul est déjà grave.
 
-## Pourquoi le jeton suffit
+## Pourquoi le token suffit
 
-Les endpoints de réinitialisation sont publics par conception, et ce n'est pas un bug en soi. Un employé verrouillé dehors n'a pas de session, donc le formulaire de réinitialisation ne peut évidemment pas en exiger une.
+Les endpoints de réinitialisation sont publics par conception, et ce n'est pas un bug en soi. Un employé locked out n'a pas de session, donc le formulaire de réinitialisation ne peut évidemment pas en exiger une.
 
 `app/config/admin/security.yml:48` :
 
@@ -119,7 +130,7 @@ Les endpoints de réinitialisation sont publics par conception, et ce n'est pas 
 - { route: 'admin_reset_password',         roles: PUBLIC_ACCESS }
 ```
 
-Le handler résout ensuite l'employé à partir du jeton soumis, et rien d'autre. `src/PrestaShopBundle/Security/Admin/EmployeePasswordResetter.php:72` :
+Le handler résout ensuite l'employé à partir du token soumis, et rien d'autre. `src/PrestaShopBundle/Security/Admin/EmployeePasswordResetter.php:72` :
 
 ```php
 if ($employee->getResetPasswordToken() !== $resetPasswordToken) {
@@ -129,9 +140,9 @@ if ($employee->getResetPasswordToken() !== $resetPasswordToken) {
 $employee->setPassword($this->hashing->hash($newPassword, $this->cookieKey));
 ```
 
-C'est tout le contrôle d'identité. Le jeton est la clé de la porte. (Ce n'est pas non plus une comparaison à temps constant, ce qui est sa propre petite odeur, mais c'est secondaire une fois que le jeton est publié de toute façon.)
+C'est tout le contrôle d'identité. Le token est la clé de la porte. (Ce n'est pas non plus une comparaison à temps constant, ce qui est son propre petit code smell, mais c'est secondaire une fois que le token est publié de toute façon.)
 
-Donc le jeton est une credential au porteur pour une écriture de mot de passe. Et `classes/Employee.php:123` déclare `$webserviceParameters` avec une clé `fields` et pas de `hidden_fields`, tandis que `:117` balance `reset_password_token` directement dans `$definition`. Tu vois déjà où ça va.
+Donc le token est une bearer credential pour une écriture de mot de passe. Et `classes/Employee.php:123` déclare `$webserviceParameters` avec une clé `fields` et pas de `hidden_fields`, tandis que `:117` balance `reset_password_token` directement dans `$definition`. Tu vois déjà où ça va.
 
 Aucune des deux gardes que tu pourrais espérer ne se met réellement en travers. `checkLastPasswordGeneration()` throttle sur le temps depuis le dernier *changement* de mot de passe, pas la dernière *demande* de réinitialisation. Et aucun profil n'est exclu de la réinitialisation, SuperAdmin compris.
 
@@ -181,15 +192,15 @@ Attendu, réduit aux champs qui comptent :
 </employee>
 ```
 
-Trois choses sont déjà faites, là, depuis un seul `GET`. Le hash bcrypt est divulgué. La cible se choisit elle-même, parce que `id_profile=1` est SuperAdmin, donc je n'ai jamais eu à deviner qui viser. Et le champ du jeton est présent et vide, parce qu'aucune réinitialisation n'est encore en attente.
+Trois choses sont déjà faites, là, depuis un seul `GET`. Le hash bcrypt est divulgué. La cible se choisit elle-même, parce que `id_profile=1` est SuperAdmin, donc je n'ai jamais eu à deviner qui viser. Et le champ du token est présent et vide, parce qu'aucune réinitialisation n'est encore en attente.
 
-![réponse de l'API employees](/assets/img/prestashop/02-employees-api.png)
+![réponse de l'API employees](/assets/img/prestashop_ro_api_key/02-employees-api.png)
 *La clé `(employees, GET)` renvoyant `passwd` et `reset_password_token` en clair. Un seul droit, toute la table du personnel.*
 
-![contrôle négatif](/assets/img/prestashop/03-negative-control.png)
+![contrôle négatif](/assets/img/prestashop_ro_api_key/03-negative-control.png)
 *La même URL avec la clé countries-only : HTTP 401. C'est le contrôle qui fait de la trouvaille une trouvaille.*
 
-**Étape 2. Déclenche la réinitialisation toi-même.** Pas de clé d'API ici, pas de session, juste le formulaire public. Il faut un jeton CSRF, alors récupère la page de login d'abord et réutilise son jeton et son cookie jar.
+**Étape 2. Déclenche la réinitialisation toi-même.** Pas de clé d'API ici, pas de session, juste le formulaire public. Il faut un token CSRF, alors récupère la page de login d'abord et réutilise son token et son cookie jar.
 
 ```bash
 curl -c jar -s "$SHOP/$ADMIN/" -o login.html
@@ -202,9 +213,9 @@ curl -b jar -c jar -s -o /dev/null -w '%{http_code}\n' \
   -d "request_password_reset[buttons][submit_login]="
 ```
 
-Attendu : `200`. La boutique a maintenant un jeton actif posé dans la base de données, et elle a gentiment envoyé ce jeton par mail au véritable administrateur. L'attaquant n'a jamais besoin de cet email, cependant, ce qui est tout l'intérêt de l'étape suivante.
+Attendu : `200`. La boutique a maintenant un token actif posé dans la base de données, et elle a gentiment envoyé ce token par mail au véritable administrateur. L'attaquant n'a jamais besoin de cet email, cependant, ce qui est tout l'intérêt de l'étape suivante.
 
-**Étape 3. Lire le jeton actif via la clé en lecture seule.**
+**Étape 3. Lire le token actif via la clé en lecture seule.**
 
 ```bash
 curl -u "$KEY_EMPLOYEES:" "$SHOP/api/employees/1"
@@ -217,10 +228,10 @@ Attendu :
 <reset_password_validity><![CDATA[2026-11-07 00:24:29]]></reset_password_validity>
 ```
 
-Et le voilà. C'est toute la faille en une seule réponse. Une clé `GET` only vient de lire une credential qui autorise une écriture de mot de passe sur un autre principal. Le champ qui était vide à l'étape 1 contient maintenant un jeton actif que je peux utiliser.
+Et le voilà. C'est toute la faille en une seule réponse. Une clé `GET` only vient de lire une credential qui autorise une écriture de mot de passe sur un autre principal. Le champ qui était vide à l'étape 1 contient maintenant un token actif que je peux utiliser.
 
-![jeton de réinitialisation actif lu via une clé en lecture seule](/assets/img/prestashop/04-reset-token-read.png)
-*Avant et après. À gauche : le champ du jeton vide. À droite : le même champ contenant le jeton actif de 40 caractères, relu via la clé en lecture seule.*
+![token de réinitialisation actif lu via une clé en lecture seule](/assets/img/prestashop_ro_api_key/04-reset-token-read.png)
+*Avant et après. À gauche : le champ du token vide. À droite : le même champ contenant le token actif de 40 caractères, relu via la clé en lecture seule.*
 
 **Étape 4. Le formulaire de réinitialisation répond à un demandeur anonyme.**
 
@@ -231,10 +242,10 @@ curl -s -o /dev/null -w '%{http_code} %{size_download}\n' \
 
 Attendu : `200 13863`. C'est un formulaire de mot de passe, servi sans aucune session.
 
-![formulaire de réinitialisation servi anonymement](/assets/img/prestashop/05-reset-form.png)
-*Le formulaire de réinitialisation de mot de passe dans une fenêtre privée, jeton dans la barre d'adresse, aucun mur de login devant.*
+![formulaire de réinitialisation servi anonymement](/assets/img/prestashop_ro_api_key/05-reset-form.png)
+*Le formulaire de réinitialisation de mot de passe dans une fenêtre privée, token dans la barre d'adresse, aucun mur de login devant.*
 
-**Étape 5. Pose un mot de passe, puis connecte-toi.** Même danse CSRF qu'avant, cette fois en tirant le jeton de la page de réinitialisation.
+**Étape 5. Pose un mot de passe, puis connecte-toi.** Même danse CSRF qu'avant, cette fois en tirant le token de la page de réinitialisation.
 
 ```bash
 curl -c jar2 -s "$SHOP/$ADMIN/reset-password/$TOKEN" -o reset.html
@@ -256,10 +267,10 @@ grep -c -E 'Dashboard|Catalog|Customers|Modules|Advanced Parameters' bo.html
 
 Attendu : `200` sur la réinitialisation, puis `200 158471` sur le login, puis `5` entrées de menu matchées. Cette session est SuperAdmin.
 
-![tableau de bord du back office](/assets/img/prestashop/06-backoffice.png)
+![tableau de bord du back office](/assets/img/prestashop_ro_api_key/06-backoffice.png)
 *Le tableau de bord du back office, connecté avec le mot de passe choisi par l'attaquant. Menu de gauche complet, Modules et Paramètres avancés compris.*
 
-Depuis une session SuperAdmin, installer un module est un chemin supporté vers l'exécution de code sur l'hôte, donc ça ne s'arrête pas au panneau d'admin. Et le propriétaire légitime est maintenant verrouillé dehors du compte dont le mot de passe vient d'être réécrit.
+Depuis une session SuperAdmin, installer un module est un chemin supporté vers l'exécution de code sur l'hôte, donc ça ne s'arrête pas au panneau d'admin. Et le propriétaire légitime se retrouve maintenant locked out du compte dont le mot de passe vient d'être réécrit.
 
 Voici la transcription complète de la chaîne, zéro assertion échouée :
 
@@ -287,7 +298,7 @@ Voici la transcription complète de la chaîne, zéro assertion échouée :
 
 ## Les limites de ces prérequis
 
-Celle-ci est plus vicieuse, parce qu'il n'y a pas de troisième prérequis. Pas de répertoire d'admin, pas de valeur hors bande, pas d'interaction avec la victime. Les sélecteurs de commande ne sont que des entiers séquentiels que tu peux parcourir en comptant.
+Celle-ci est plus vicieuse, parce qu'il n'y a pas de troisième prérequis. Pas de répertoire d'admin, pas de valeur out-of-band, pas d'interaction avec la victime. Les sélecteurs de commande ne sont que des entiers séquentiels que tu peux parcourir en comptant.
 
 Il y a une vraie limite sur la moitié écriture, et je vais être franc. La conversion d'invité ne marche que contre des comptes créés par commande invité. `Customer::customerExists()` met par défaut `$ignoreGuest = true`, ce qui ajoute `AND is_guest = 0`, donc la propre adresse d'un invité ne bloque jamais la conversion. Les comptes enregistrés ne sont pas inscriptibles de cette façon.
 
@@ -362,12 +373,12 @@ customers returned: 10
 PASS  secure_key disclosed for EVERY customer (10/10)
 ```
 
-![réponse de l'API customers](/assets/img/prestashop/07-customers-api.png)
+![réponse de l'API customers](/assets/img/prestashop_ro_api_key/07-customers-api.png)
 *Une requête, chaque client, chacun avec son `secure_key` et son `passwd`.*
 
 **Étape 2. Télécharge la facture d'un autre client sans session.**
 
-La forme de l'URL compte ici, et elle m'a fait trébucher à ma première passe, alors apprends de mon erreur. Avec `PS_REWRITING_SETTINGS=1`, `canonicalRedirection()` fait un 302 d'un GET `index.php?controller=x` vers l'URL conviviale et laisse tomber les paramètres de query supplémentaires au passage. Utilise la forme canonique que `Link::getPageLink()` émet, ou tu obtiendras des faux négatifs comme moi.
+La forme de l'URL compte ici, et elle m'a fait trébucher à ma première passe, alors apprends de mon erreur. Avec `PS_REWRITING_SETTINGS=1`, `canonicalRedirection()` fait un 302 d'un GET `index.php?controller=x` vers la friendly URL et laisse tomber les paramètres de query supplémentaires au passage. Utilise la forme canonique que `Link::getPageLink()` émet, ou tu obtiendras des faux négatifs comme moi.
 
 ```bash
 curl -s -o inv.pdf -w '%{http_code} %{content_type} %{size_download}\n' \
@@ -384,7 +395,7 @@ Attendu :
 
 Ce PDF porte l'adresse de facturation et de livraison complète de la victime et son historique d'achats. Aucune session n'a été impliquée pour l'obtenir.
 
-![facture inter-clients](/assets/img/prestashop/08-invoice.png)
+![facture inter-clients](/assets/img/prestashop_ro_api_key/08-invoice.png)
 *Le PDF de facture d'un autre client, bloc d'adresse visible, tiré sans aucun cookie envoyé.*
 
 **Étape 3. Les contrôles qui en font une vulnérabilité.** Même discipline que la faille 1, prouve que c'est la clé qui fait le boulot.
@@ -405,7 +416,7 @@ The invoice was not found.
 
 Une mauvaise clé est correctement refusée, et une clé manquante tombe sur le mur de login. Donc la clé de lecture d'API est précisément la chose qui contourne l'authentification, rien d'autre.
 
-![contrôles de la facture](/assets/img/prestashop/09-invoice-controls.png)
+![contrôles de la facture](/assets/img/prestashop_ro_api_key/09-invoice-controls.png)
 *Les deux contrôles en une capture : une mauvaise clé refusée, une clé manquante redirigée vers le login. C'est ce qui le sépare de CVE-2024-34717.*
 
 **Étape 4. Oracle d'énumération.** Rejoue une clé sur des ids de commande.
@@ -445,7 +456,7 @@ J'ai fait mes devoirs ici, car la première question que tout mainteneur va pose
 
 **Ce n'est pas CVE-2024-34717.** Cet avis couvrait le téléchargement de n'importe quelle facture anonymement en fournissant un `secure_key` *aléatoire*, et il a été corrigé en 8.1.6 par l'ajout de `hash_equals()`. Ce correctif est présent et fonctionnel en 9.2.0, et mon contrôle de l'étape 3 le prouve : une mauvaise clé est refusée. Le correctif 8.1.6 a rendu la comparaison correcte. Le problème restant est que le secret comparé est publié par l'API. Pour calibrer, CVE-2024-34717 a été notée 5.3 pour la fuite d'une seule facture, et ce que je décris est strictement pire.
 
-**Ce n'est pas corrigé par la PR #42021.** Cette PR a remplacé `sha1(time() . $salt)` par `bin2hex(random_bytes(20))` pour les jetons de réinitialisation, mergée pour 9.2.1. Elle rend le jeton indevinable, ce qui est super, et complètement sans objet quand l'API remet le jeton sur demande. J'ai vérifié `develop` le 2026-11-06 : `random_bytes` y est, et `hidden_fields` est toujours absent de `Customer` et `Employee`.
+**Ce n'est pas corrigé par la PR #42021.** Cette PR a remplacé `sha1(time() . $salt)` par `bin2hex(random_bytes(20))` pour les tokens de réinitialisation, mergée pour 9.2.1. Elle rend le token indevinable, ce qui est super, et complètement sans objet quand l'API remet le token sur demande. J'ai vérifié `develop` le 2026-11-06 : `random_bytes` y est, et `hidden_fields` est toujours absent de `Customer` et `Employee`.
 
 **Ce n'est pas l'issue GitHub #19291.** Cette issue, « Improve Webservice Security », a été fermée « No change required », et elle portait sur le login par client et le scoping de propriété. La visibilité des champs n'a jamais été discutée. Les chaînes `passwd`, `secure_key` et `reset_password_token` n'apparaissent nulle part sur cette page. Et la faille 1 n'est pas un cas de « eh bien, tu peux faire tout ce que la clé permet » : la clé est accordée `GET` et repart avec une écriture de credential sur un autre principal plus une session administrateur. Ce n'est pas ce pour quoi la clé était cadrée.
 
@@ -475,9 +486,9 @@ Mais patcher les six classes ne ferme que les six trous que j'ai trouvés par ha
 
 1. Inverse le défaut. Ne promeus que les champs qu'une classe publie explicitement, pour qu'une nouvelle colonne secrète soit privée jusqu'à ce que quelqu'un l'expose délibérément.
 2. Ajoute une assertion CI, dans l'esprit du `SecurityAttributeLinterCommand` existant, qui échoue quand une `$definition` exposée au webservice contient un champ au nom de secret sans couverture `hidden_fields`.
-3. Stocke un hash du jeton de réinitialisation plutôt que le jeton lui-même.
+3. Stocke un hash du token de réinitialisation plutôt que le token lui-même.
 4. Découple `secure_key` de l'autorisation de document. Émets une capacité par commande, expirante et à usage unique, et fais que `PdfInvoiceController` vérifie la propriété *en plus de* la capacité en retirant l'exclusivité mutuelle entre ses deux bras.
-5. Exige une authentification, ou un jeton séparé à usage unique, pour `submitTransformGuestToCustomer`. Lire une page de confirmation ne devrait jamais écrire une credential. Jamais.
+5. Exige une authentification, ou un token séparé à usage unique, pour `submitTransformGuestToCustomer`. Lire une page de confirmation ne devrait jamais écrire une credential. Jamais.
 6. Utilise `hash_equals()` à `EmployeePasswordResetter.php:72`.
 
 Un dernier mot sur pourquoi ça a survécu si longtemps dans l'arbre. `tests/UI/campaigns/functional/WS/` contient des cas CRUD pour `countries`, `orders`, `products`, `stores` et `categories`. Les deux ressources portant du matériel de credential n'ont aucun cas de test du tout, donc aucun test ne remarquerait jamais un secret entrant dans une réponse. Et c'est en fait pire qu'un trou : `02_ordersCRUD.ts:733` lit `secure_key` de la réponse orders et le renvoie directement dans un update, donc la suite actuelle *dépend* activement de la fuite. Un correctif doit toucher ce test, ce qui est son propre petit indice.
@@ -522,15 +533,4 @@ Il y a une instance apparentée de la même forme exacte assise un répertoire �
 
 ---
 
-# Divulgation
-
-J'ai rapporté ceci en privé à `security-core@prestashop.com` le 2026-11-06, avec l'avis, le jeu de preuves et un kit de reproduction complet. Le rapport a été examiné et rejeté, donc il n'y a plus d'embargo à honorer, c'est pourquoi je l'écris ici à la place. Le programme de bug bounty est en pause en ce moment, donc ça n'a jamais été une histoire de paiement. Je maintiens les trouvailles, chacune est reproductible contre une 9.2.0 standard, et je re-testerais volontiers un correctif s'il en arrivait un.
-
-Vecteurs proposés, que je laisse à l'équipe de sécurité PrestaShop pour la notation finale :
-
-- Faille 1 : `CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:H`, 8.5 High. Le `AC:H` est uniquement pour le répertoire d'admin.
-- Faille 2 : `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:L/A:N`, 8.5 High.
-
----
-
-*Cette recherche a été menée avec l'aide de l'IA : un modèle de langage m'a aidé à lire la base de code, construire les harnais de test et l'outillage de labo, et rédiger ce write-up. Mais chaque affirmation ici a été vérifiée contre le source PrestaShop au fichier et à la ligne cités, et les deux chaînes ont été démontrées de bout en bout sur l'instance de labo, avec des contrôles négatifs prouvant que la cause annoncée est bien ce qui accorde l'accès. Rien ici ne repose sur la seule assertion d'un modèle.*
+*Cette recherche a été menée avec l'aide de l'IA : un modèle de langage m'a aidé à lire la base de code, construire les harness de test et l'outillage de labo, et rédiger ce write-up. Mais chaque affirmation ici a été vérifiée contre le source PrestaShop au fichier et à la ligne cités, et les deux chaînes ont été démontrées de bout en bout sur l'instance de labo, avec des contrôles négatifs prouvant que la cause annoncée est bien ce qui accorde l'accès. Rien ici ne repose sur la seule assertion d'un modèle.*
