@@ -170,6 +170,9 @@ HTTP/1.1 401 Unauthorized
 <error><code>26</code><message>Resource of type 'employees' is not allowed with this key</message></error>
 ```
 
+![contrôle négatif](/assets/img/prestashop_ro_api_key/01-negative-control.png)
+*La même URL avec la clé countries-only : HTTP 401. C'est le contrôle qui fait de la trouvaille une trouvaille.*
+
 Bien. Une clé sans le droit `employees` ne peut pas y toucher.
 
 **Étape 1. Lire la table du personnel.**
@@ -194,13 +197,10 @@ Attendu, réduit aux champs qui comptent :
 
 Trois choses sont déjà faites, là, depuis un seul `GET`. Le hash bcrypt est divulgué. La cible se choisit elle-même, parce que `id_profile=1` est SuperAdmin, donc je n'ai jamais eu à deviner qui viser. Et le champ du token est présent et vide, parce qu'aucune réinitialisation n'est encore en attente.
 
-![réponse de l'API employees](/assets/img/prestashop_ro_api_key/02-employees-api.png)
+![réponse de l'API employees](/assets/img/prestashop_ro_api_key/02-employees-dump.png)
 *La clé `(employees, GET)` renvoyant `passwd` et `reset_password_token` en clair. Un seul droit, toute la table du personnel.*
 
-![contrôle négatif](/assets/img/prestashop_ro_api_key/03-negative-control.png)
-*La même URL avec la clé countries-only : HTTP 401. C'est le contrôle qui fait de la trouvaille une trouvaille.*
-
-![reset_password_token vide avant toute réinitialisation](/assets/img/prestashop_ro_api_key/04-token-empty.png)
+![reset_password_token vide avant toute réinitialisation](/assets/img/prestashop_ro_api_key/03-token-empty.png)
 *Référence : `GET /api/employees/1` via la clé en lecture seule, le champ du token présent et vide — aucune réinitialisation en attente.*
 
 **Étape 2. Déclenchez la réinitialisation vous-même.** Pas de clé d'API ici, pas de session, juste le formulaire public. Il faut un token CSRF, alors récupérez la page de login d'abord et réutilisez son token et son cookie jar.
@@ -236,7 +236,7 @@ Attendu :
 
 Et le voilà. C'est toute la faille en une seule réponse. Une clé `GET` only vient de lire une credential qui autorise une écriture de mot de passe sur un autre principal. Le champ qui était vide à l'étape 1 contient maintenant un token actif que je peux utiliser.
 
-![token de réinitialisation actif lu via une clé en lecture seule](/assets/img/prestashop_ro_api_key/04-token-read.png)
+![token de réinitialisation actif lu via une clé en lecture seule](/assets/img/prestashop_ro_api_key/05-token-read.png)
 *Le même champ qui était vide à l'étape 1 contient maintenant le token actif de 40 caractères, relu directement via la clé en lecture seule.*
 
 **Étape 4. Le formulaire de réinitialisation répond à un demandeur anonyme.**
@@ -248,10 +248,10 @@ curl -s -o /dev/null -w '%{http_code} %{size_download}\n' \
 
 Attendu : `200 13863`. C'est un formulaire de mot de passe, servi sans aucune session.
 
-![URL de réinitialisation construite à partir du token fuité](/assets/img/prestashop_ro_api_key/05-reset-url.png)
+![URL de réinitialisation construite à partir du token fuité](/assets/img/prestashop_ro_api_key/07-reset-url.png)
 *L'URL de réinitialisation assemblée à partir du token lu via la clé d'API.*
 
-![formulaire de réinitialisation servi anonymement](/assets/img/prestashop_ro_api_key/05-reset-form.png)
+![formulaire de réinitialisation servi anonymement](/assets/img/prestashop_ro_api_key/06-reset-form.png)
 *Le formulaire de réinitialisation de mot de passe dans une fenêtre privée, token dans la barre d'adresse, aucun mur de login devant.*
 
 **Étape 5. Posez un mot de passe, puis connectez-vous.** Même danse CSRF qu'avant, cette fois en tirant le token de la page de réinitialisation.
@@ -276,10 +276,10 @@ grep -c -E 'Dashboard|Catalog|Customers|Modules|Advanced Parameters' bo.html
 
 Attendu : `200` sur la réinitialisation, puis `200 158471` sur le login, puis `5` entrées de menu matchées. Cette session est SuperAdmin.
 
-![mot de passe changé avec succès](/assets/img/prestashop_ro_api_key/06-reset-success.png)
+![mot de passe changé avec succès](/assets/img/prestashop_ro_api_key/08-reset-success.png)
 *Le formulaire confirme que le mot de passe a été changé, toujours sans aucune authentification.*
 
-![tableau de bord du back office](/assets/img/prestashop_ro_api_key/06-dashboard.png)
+![tableau de bord du back office](/assets/img/prestashop_ro_api_key/09-dashboard.png)
 *Le tableau de bord du back office, connecté avec le mot de passe choisi par l'attaquant. Menu de gauche complet, Modules et Paramètres avancés compris.*
 
 Depuis une session SuperAdmin, installer un module est un chemin supporté vers l'exécution de code sur l'hôte, donc ça ne s'arrête pas au panneau d'admin. Et le propriétaire légitime se retrouve maintenant locked out du compte dont le mot de passe vient d'être réécrit.
@@ -385,7 +385,7 @@ customers returned: 10
 PASS  secure_key disclosed for EVERY customer (10/10)
 ```
 
-![réponse de l'API customers](/assets/img/prestashop_ro_api_key/07-customers-api.png)
+![réponse de l'API customers](/assets/img/prestashop_ro_api_key/10-customers-dump.png)
 *Une requête, chaque client, chacun avec son `secure_key` et son `passwd`.*
 
 **Étape 2. Téléchargez la facture d'un autre client sans session.**
@@ -407,7 +407,7 @@ Attendu :
 
 Ce PDF porte l'adresse de facturation et de livraison complète de la victime et son historique d'achats. Aucune session n'a été impliquée pour l'obtenir.
 
-![facture inter-clients](/assets/img/prestashop_ro_api_key/08-invoice.png)
+![facture inter-clients](/assets/img/prestashop_ro_api_key/11-invoice.png)
 *Le PDF de facture d'un autre client, bloc d'adresse visible, tiré sans aucun cookie envoyé.*
 
 **Étape 3. Les contrôles qui en font une vulnérabilité.** Même discipline que la faille 1, prouvez que c'est la clé qui fait le boulot.
@@ -428,7 +428,7 @@ The invoice was not found.
 
 Une mauvaise clé est correctement refusée, et une clé manquante tombe sur le mur de login. Donc la clé de lecture d'API est précisément la chose qui contourne l'authentification, rien d'autre.
 
-![contrôles de la facture](/assets/img/prestashop_ro_api_key/09-invoice-controls.png)
+![contrôles de la facture](/assets/img/prestashop_ro_api_key/12-invoice-controls.png)
 *Les deux contrôles en une capture : une mauvaise clé refusée, une clé manquante redirigée vers le login. C'est ce qui le sépare de CVE-2024-34717.*
 
 **Étape 4. Oracle d'énumération.** Rejouez une clé sur des ids de commande.
@@ -443,7 +443,7 @@ done
 
 Attendu : `application/pdf` pour la commande 8, `text/html` pour 1 à 7. Ce différentiel vous dit exactement quelles commandes appartiennent au porteur de la clé, ce qui est un joli petit oracle en plus de tout le reste.
 
-![oracle d'énumération sur les ids de commande](/assets/img/prestashop_ro_api_key/09-oracle.png)
+![oracle d'énumération sur les ids de commande](/assets/img/prestashop_ro_api_key/13-oracle.png)
 *Rejeu d'une clé sur les ids de commande : `application/pdf` seulement pour la commande que la clé possède, `text/html` pour le reste.*
 
 **Étape 5. Écrivez un mot de passe sur un compte invité.**
