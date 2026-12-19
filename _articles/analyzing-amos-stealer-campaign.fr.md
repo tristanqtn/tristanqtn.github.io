@@ -3,7 +3,7 @@ title: "AMOS : anatomie d'une chaîne d'infection macOS"
 date: 2026-08-10 12:00:00 +0200
 description: "Vous pensiez avoir trouvé une version crackée de la suite Adobe Creative Cloud et vous vous retrouvez avec une machine infectée. Voici l'analyse d'une chaîne d'infection macOS qui se termine par Atomic Stealer (AMOS)."
 tags: [macos, malware, forensics, reverse, infostealer, amos]
-draft: false
+draft: true
 lang: fr
 ref: analyzing-amos-stealer-campaign
 permalink: /fr/articles/analyzing-amos-stealer-campaign/

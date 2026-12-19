@@ -6,7 +6,7 @@ tags: [malware, reverse, linux, c2, forensics]
 lang: fr
 ref: fileless-loader-nps-rat
 permalink: /fr/articles/fileless-loader-nps-rat/
-draft: false
+draft: true
 ---
 
 # Introduction

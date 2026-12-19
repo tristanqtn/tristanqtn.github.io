@@ -63,6 +63,13 @@ plugins:
 #
 # NOTE: setting `exclude` REPLACES Jekyll's defaults, so they are re-listed.
 exclude:
+  # Language feature disabled: FR pages kept on disk but withheld from the
+  # build (FR articles are withheld via `draft: true` instead). Re-enable by
+  # removing these four lines and restoring the lang-toggle in footer.html.
+  - index.fr.html
+  - about.fr.md
+  - articles.fr.html
+  - files.fr.html
   - raw/
   - README.md
   - site
