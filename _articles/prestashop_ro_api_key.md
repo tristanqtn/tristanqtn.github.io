@@ -200,6 +200,9 @@ Three things are already done, right here, from one `GET`. The bcrypt hash is di
 ![negative control](/assets/img/prestashop_ro_api_key/03-negative-control.png)
 *The same URL with the countries-only key: HTTP 401. This is the control that makes the finding a finding.*
 
+![reset_password_token empty before any reset](/assets/img/prestashop_ro_api_key/04-token-empty.png)
+*Baseline: `GET /api/employees/1` through the read-only key, the token field present and empty — no reset pending yet.*
+
 **Step 2. Trigger the reset yourself.** No API key here, no session, just the public form. It needs a CSRF token, so fetch the login page first and reuse its token and cookie jar.
 
 ```bash
@@ -233,11 +236,8 @@ Expected:
 
 And there it is. This is the whole flaw in a single response. A `GET` only key just read a credential that authorises a password write on another principal. The field that was empty in step 1 now holds a live token I can use.
 
-![reset_password_token empty before any reset](/assets/img/prestashop_ro_api_key/04-token-empty.png)
-*Before: `GET /api/employees/1` through the read-only key, the token field empty.*
-
 ![live reset token read through a read-only key](/assets/img/prestashop_ro_api_key/04-token-read.png)
-*After the request: the same field now holds the live 40 character token, read straight back through the read-only key.*
+*The same field that was empty in step 1 now holds the live 40 character token, read straight back through the read-only key.*
 
 **Step 4. The reset form answers an anonymous requester.**
 
