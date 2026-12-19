@@ -13,6 +13,17 @@ permalink: /fr/articles/analyzing-amos-stealer-campaign/
 
 Cet article suit une chaîne d'infection macOS complète, d'une seule ligne de shell collée dans un terminal jusqu'à le payload compilé qui l'attend au bout. Il y a quatre stages, chacun avec sa propre saveur d'obfuscation, et j'ai essayé d'expliquer non seulement ce que chacun fait mais pourquoi il a été construit ainsi. Le dernier stage est là où ça devient vraiment intéressant : un Mach-O signé ad-hoc qui cache chaque chaîne qu'il utilise, embarque sa propre stack cryptographique, et lie sa clé de déchiffrement à l'intégrité de son propre code.
 
+# Sommaire
+
+- [Contexte](#contexte)
+- [Stage 0 - Exécution de la commande du faux installeur](#stage-0---exécution-de-la-commande-du-faux-installeur)
+- [Stage 1 - Loader zsh obfusqué](#stage-1---loader-zsh-obfusqué)
+- [Stage 2 - Beacon et récupération du payload](#stage-2---beacon-et-récupération-du-payload)
+- [Stage 3 - Le payload Mach-O](#stage-3---le-payload-mach-o)
+- [Identifier le payload - Atomic Stealer (AMOS)](#identifier-le-payload---atomic-stealer-amos)
+- [Conclusion](#conclusion)
+- [Indicateurs de compromission](#indicateurs-de-compromission)
+
 # Contexte
 
 Les faux installeurs sont actuellement l'un des moyens préférés pour distribuer du malware. Il suffit de regarder le guide d'installation de [*Claude Code*](https://code.claude.com/docs/en/quickstart) pour voir à quel point il est facile de pousser du malware depuis un domaine qui imite un nom légitime. Si tu veux creuser ce pattern précis, je recommande la lecture de cet [article](https://www.trendmicro.com/fr_fr/research/26/e/installfix-and-claude-code.html).
@@ -24,16 +35,6 @@ L'exemple présenté ici est légèrement différent. Quelqu'un que je connais c
 Ce pattern de livraison a un nom : **ClickFix**. Le site dit au visiteur de copier une commande et de la coller dans le Terminal, généralement présentée comme un correctif, une étape d'activation ou un captcha. La victime effectue l'exécution elle-même, ce qui veut dire : pas d'invite de téléchargement, pas d'avertissement au double-clic, et pas d'installeur à passer au crible par le système d'exploitation.
 
 > Souviens-toi d'une chose : tout le monde n'est pas expert en cybersécurité. Dans ce genre de situation il est important de ne pas condamner ni se moquer des gens qui tombent dans ces pièges. Sensibilise en expliquant les risques, et fais-le toujours avec une approche positive.
-
-# Sommaire
-
-- [Stage 0 - Exécution de la commande du faux installeur](#stage-0---exécution-de-la-commande-du-faux-installeur)
-- [Stage 1 - Loader zsh obfusqué](#stage-1---loader-zsh-obfusqué)
-- [Stage 2 - Beacon et récupération du payload](#stage-2---beacon-et-récupération-du-payload)
-- [Stage 3 - Le payload Mach-O](#stage-3---le-payload-mach-o)
-- [Identifier le payload - Atomic Stealer (AMOS)](#identifier-le-payload---atomic-stealer-amos)
-- [Conclusion](#conclusion)
-- [Indicateurs de compromission](#indicateurs-de-compromission)
 
 # Stage 0 - Exécution de la commande du faux installeur
 
