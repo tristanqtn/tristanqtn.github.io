@@ -13,6 +13,8 @@ ref: analyzing-amos-stealer-campaign
 
 This article follows a complete macOS infection chain, from a single line of shell pasted into a terminal all the way to the compiled payload waiting at the end of it. There are four stages, each with its own flavour of obfuscation, and I have tried to explain not only what each one does but why it was built that way. The last stage is where it gets genuinely interesting: an ad-hoc signed Mach-O that hides every string it uses, ships its own cryptographic stack, and ties its decryption key to the integrity of its own code.
 
+![0 days without somebody getting pwned by fake installers](/assets/img/analyzing-amos-stealer-campaign/cover.png)
+
 # Summary
 
 - [Context](#context)
@@ -27,8 +29,6 @@ This article follows a complete macOS infection chain, from a single line of she
 # Context
 
 Fake installers are currently one of the preferred ways of distributing malware. You only have to look at the [*Claude Code*](https://code.claude.com/docs/en/quickstart) installation guide to see how easy it is to push malware from a domain that mimics a legitimate name. If you want to dig into that specific pattern, I recommend reading this [article](https://www.trendmicro.com/fr_fr/research/26/e/installfix-and-claude-code.html).
-
-![0 days without somebody getting pwned by fake installers](/assets/img/analyzing-amos-stealer-campaign/cover.png)
 
 The example presented here is slightly different. Someone I know was looking for a cracked version of one of the tools in the Adobe Creative Cloud Suite (this is a bad idea, please don't do that). They told me the installation method was really simple: a single command to paste into the terminal. Luckily they never ran it, so I got a clean copy of the entry point. I decided to reverse the infection chain to show concretely what that one paste would have cost them.
 

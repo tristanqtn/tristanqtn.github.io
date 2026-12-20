@@ -109,6 +109,8 @@ Et voici la chose qui vend vraiment l'affaire : le propre code du projet est en 
 
 ## Les limites de ces prérequis
 
+Ces prérequis forment deux paliers. Avec les 1 et 2 seuls, une clé en lecture seule divulgue déjà le hash bcrypt, l'email et l'`id_profile` de chaque employé — déjà grave en soi. Le prérequis 3 ne débloque que le palier supérieur : la prise de contrôle complète du compte SuperAdmin. Je prends donc les prérequis un par un, en commençant par celui qui plafonne la sévérité.
+
 Je veux être honnête sur le prérequis 3, car c'est celui qui plafonne la sévérité, et je préfère le signaler moi-même que vous laisser le relever.
 
 Le répertoire du back office est un nom de répertoire du système de fichiers. `admin-dev/index.php:14` fait `define('_PS_ADMIN_DIR_', __DIR__)`. Je suis allé chercher la valeur installée dans `ps_configuration`, `ps_employee` et `ps_shop_url` et je n'ai rien eu en retour. Elle n'est dans aucune colonne de base de données, ce qui veut dire qu'aucune ressource webservice ne peut la fuiter. L'image Docker officielle la randomise aussi ; la mienne est tombée sur `admin782iqhyjytstwb5k5yi`.

@@ -109,6 +109,8 @@ And here's the thing that really sells it: the project's own code disagrees with
 
 ## The limits of those prerequisites
 
+These prerequisites form two tiers. With 1 and 2 alone, a read-only key already discloses every employee's bcrypt hash, email and `id_profile` — bad on its own. Prerequisite 3 only unlocks the upper tier: the full SuperAdmin account takeover. So I'll take the prerequisites one at a time, starting with the one that caps the severity.
+
 I want to be honest about prerequisite 3, because it's the one that caps the severity, and I'd rather call that out myself than have you catch it.
 
 The back office directory is a filesystem directory name. `admin-dev/index.php:14` does `define('_PS_ADMIN_DIR_', __DIR__)`. I went looking for the installed value in `ps_configuration`, `ps_employee` and `ps_shop_url` and got nothing back. It's in no database column, which means no webservice resource can leak it. The official Docker image randomises it too; mine landed on `admin782iqhyjytstwb5k5yi`.
