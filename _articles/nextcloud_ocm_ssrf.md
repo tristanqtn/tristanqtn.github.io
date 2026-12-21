@@ -3,7 +3,7 @@ title: "Nextcloud: a federated share that makes the server knock on your interna
 date: 2026-12-20 12:00:00 +0200
 description: "Nextcloud ships a local-address guard that stops its HTTP client from reaching loopback and private hosts. It works, but only on the Guzzle code path. The WebDAV storage behind federated shares uses a *second* HTTP client that never got the same option, so a malicious federated server can point `PROPFIND`/`MKCOL`/`DELETE` at an internal address and Nextcloud will oblige. SSRF into the internal network, from an incoming share."
 tags: [Security Research]
-draft: true
+draft: false
 lang: en
 ref: nextcloud_ocm_ssrf
 
