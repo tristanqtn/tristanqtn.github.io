@@ -24,7 +24,6 @@ This is a Server-Side Request Forgery, not a remote code execution, and I'll kee
 - [The flaw: a remote share picks the host](#the-flaw-a-remote-share-picks-the-host)
 - [What this is not](#what-this-is-not)
 - [The fix](#the-fix)
-- [The lab](#the-lab)
 - [Takeaway](#takeaway)
 
 # What Nextcloud and OCM are
@@ -244,17 +243,6 @@ Two things to harden around it:
 
 The structural point is the same as the one-line fix implies: when a component makes outbound requests through more than one client, the egress guard has to live somewhere every client passes through, rather than being re-applied by hand on each path.
 
----
-
-# The lab
-
-Everything above ran against Nextcloud 35.0.4.3 in Docker. Defensive work is my day job, so building something I could second-guess mattered to me here.
-
-Three containers on two user-defined networks. The internal listener sits on a private `10.88.0.0/24` network, a stand-in for "something on the internal network", and the victim classifies it as local, which is exactly why the guarded client refuses it. The malicious OCM server sits on a `203.0.113.0/24` (TEST-NET) address, which the classifier does *not* treat as local, so OCM discovery to it passes the guard the way a real public attacker host would. I verified that split with Nextcloud's own `IpAddressClassifier`, rather than assuming it: `10.88.0.10` and `169.254.169.254` classify as local, `203.0.113.10` does not.
-
-The DNS detail is worth stating plainly because it shaped the lab: the guarded discovery client does DNS pinning and refuses bare IPs and names that resolve locally, so the attacker is addressed by a resolvable name (`attacker.ocm.example`) that maps to the TEST-NET address. A real attacker simply owns a domain, so this isn't a weakening of the test, it's what makes it faithful.
-
-No host ports were published except the victim admin UI on loopback for the manual accept step. Every credential, hostname and secret in this article belongs to the throwaway lab: the admin password and the OCM share secret are fixture values. The victim side is entirely lab-local, nothing real was touched, and no customer or third-party system appears anywhere here.
 
 ---
 
@@ -265,5 +253,3 @@ What stays with me about this one is how close the control already was. Nextclou
 The general shape here is not unique to Nextcloud. A security control enforced per-call-site, rather than at a single choke point every call passes through, is one refactor or one new code path away from a hole. Here the two clients even live in the *same file*, a few dozen lines apart, and still disagree. The real fix isn't "add the check to the Sabre client", it's "make it impossible to build an outbound request from this class without the check." A convention is not a control, and the space between the two is exactly where this bug sat.
 
 ---
-
-*A note on method: I used an LLM as a reading and tooling aid, to help me trace the DAV code paths, stand up the OCM and listener containers, and shape this write-up. The claims don't ride on that. Every file-and-line reference was checked against the Nextcloud 35.0.4 source, the SSRF was run end to end in the lab, and the bypass is pinned down by a control that shows the guarded client rejecting the very host the Sabre client had just reached.*
