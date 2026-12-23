@@ -40,11 +40,11 @@ Skip ahead if you already run Wiki.js; this is just to get everyone level.
 
 Wiki.js is a self-hosted wiki, and version 3 stores its content in PostgreSQL and uses Postgres full-text search to power the search box. Every searchable page has a `tsvector` column, `p.ts`, built from three parts of the page with different weights: the title gets weight `A`, the description weight `B`, and the rendered body weight `C`. Search queries run against that vector with `to_tsquery`.
 
-A page can carry a password. The contract the developers wrote down — in the source comments, no less — is precise and sensible:
+A page can carry a password. The contract the developers wrote down, in the source comments no less, is precise and sensible:
 
-> A protected page is findable by name, not by what it says — for every searcher, including whoever could open it without the password: a search result is not the page, and one rule for everybody is what keeps the results from depending on who is asking.
+> A protected page is findable by name, not by what it says, for every searcher, including whoever could open it without the password: a search result is not the page, and one rule for everybody is what keeps the results from depending on who is asking.
 
-In other words: a password page should match a search on its **title or description** (the parts everyone can see anyway), and must never match on its **body** (the part behind the password). If a distinctive phrase from the body could surface the page, the password would be pointless — the search box would confirm the phrase is in there.
+In other words: a password page should match a search on its **title or description** (the parts everyone can see anyway), and must never match on its **body** (the part behind the password). If a distinctive phrase from the body could surface the page, the password would be pointless: the search box would confirm the phrase is in there.
 
 They even implemented a tidy mechanism for it. Postgres `ts_filter` can drop selected weights from a vector, so `ts_filter(p.ts, '{a,b}')` is "the same page but with only its title and description". Match the query against *that*, and the body can never tip the result.
 
@@ -73,12 +73,12 @@ if (hasQuery) {
 
 Both conditions are pushed into the same list and joined with `AND`. So for a password-protected page to appear in the results, **both** of these must be true:
 
-1. `p.ts @@ tsQuery` — the query matches the **full** vector, body included.
-2. `p.password IS NULL OR ts_filter(p.ts, '{a,b}') @@ tsQuery` — for a password page, the query matches **title or description only**.
+1. `p.ts @@ tsQuery`: the query matches the **full** vector, body included.
+2. `p.password IS NULL OR ts_filter(p.ts, '{a,b}') @@ tsQuery`: for a password page, the query matches **title or description only**.
 
-Condition (2) is the fix. And it works — for the case they were thinking about. A positive search for a body word, say `zebracode`, satisfies condition (1) but fails condition (2) (the word is not in the title or description), so the `AND` is false and the page is correctly withheld. The ranking code a few lines down got the same careful treatment: a protected page is ranked with `ts_filter(p.ts, '{a,b}')` too, so its score never reflects a body hit.
+Condition (2) is the fix. And it works, for the case they were thinking about. A positive search for a body word, say `zebracode`, satisfies condition (1) but fails condition (2) (the word is not in the title or description), so the `AND` is false and the page is correctly withheld. The ranking code a few lines down got the same careful treatment: a protected page is ranked with `ts_filter(p.ts, '{a,b}')` too, so its score never reflects a body hit.
 
-But look at condition (1). It matches the full vector `p.ts` — title, description **and body** — for every row, unconditionally. It was never taught about the password. The developers hardened the positive-match path and the ranking, and left the raw full-text predicate matching the full body for everyone.
+But look at condition (1). It matches the full vector `p.ts` (title, description **and body**) for every row, unconditionally. It was never taught about the password. The developers hardened the positive-match path and the ranking, and left the raw full-text predicate matching the full body for everyone.
 
 On its own, condition (1) matching the body is harmless, because condition (2) gates the final result. The two only disagree when the query can be true on the body but false on the title/description in a way that *removes* the page rather than adds it. And `to_tsquery` has exactly the operator for that: negation.
 
@@ -86,14 +86,14 @@ On its own, condition (1) matching the body is harmless, because condition (2) g
 
 Before the attack, one detail worth nailing down, because it surprised me: the body half of `p.ts` is built from the page's **rendered HTML**, and it is populated regardless of the password. The password gates *viewing* the page, not *indexing* it. So the secret body is sitting right there in the vector.
 
-Here is the `ts` column for my test page — title "Payroll Q4", description "Payroll overview", and a body that mentions Globex, a merger, and a vault passphrase:
+Here is the `ts` column for my test page: title "Payroll Q4", description "Payroll overview", and a body that mentions Globex, a merger, and a vault passphrase:
 
 ```text
 'confidenti':13C 'globex':11C 'intern':5C 'merger':9C 'note':7C
 'overview':4B 'passphras':15C 'payrol':1A,3B,6C 'q4':2A 'vault':14C 'zebracod':16C
 ```
 
-Note the weights: `payrol` is in `A` (title) and `B` (description); everything the password is meant to hide — `globex`, `merger`, `vault`, `passphras`, `zebracod` — sits in `C`. Condition (2)'s `ts_filter(p.ts,'{a,b}')` throws all of those `C` lexemes away. Condition (1)'s `p.ts` keeps them.
+Note the weights: `payrol` is in `A` (title) and `B` (description); everything the password is meant to hide (`globex`, `merger`, `vault`, `passphras`, `zebracod`) sits in `C`. Condition (2)'s `ts_filter(p.ts,'{a,b}')` throws all of those `C` lexemes away. Condition (1)'s `p.ts` keeps them.
 
 Also note the lexemes are **stemmed**: `confidential` became `confidenti`, `zebracode` became `zebracod`. The English dictionary does that. Hold onto it; it matters at the end.
 
@@ -103,7 +103,7 @@ Wiki.js's search parser turns a leading `-` on a term into a `to_tsquery` negati
 
 Read that against the two conditions, for our password page:
 
-- Condition (1): `p.ts @@ (payrol & !zebracod)` — "payrol is somewhere in the full vector **and** zebracod is nowhere in the full vector". Since `zebracod` *is* in the body, `!zebracod` is false, so condition (1) is **false** and the page drops out.
+- Condition (1): `p.ts @@ (payrol & !zebracod)`: "payrol is somewhere in the full vector **and** zebracod is nowhere in the full vector". Since `zebracod` *is* in the body, `!zebracod` is false, so condition (1) is **false** and the page drops out.
 - With a word that is **not** in the body, say `Payroll -acme`: `!acme` is true, condition (1) is true, condition (2) is true (payrol is in the title), the page **stays**.
 
 So the page's presence in the result set now depends on whether the negated word is in the hidden body. That is the whole oracle. Here it is live, anonymous, against the lab:
@@ -151,7 +151,7 @@ One bit per request is plenty. The first and most realistic attack is a membersh
   [absent]  bankruptcy
 ```
 
-The page's body really is "The merger with Globex is confidential. Vault passphrase zebracode." The oracle recovered exactly the three terms that are in it, from a blind wordlist, as an anonymous user, without ever opening the page. For a lot of real-world secrets — "does this embargoed page name our acquisition target" — that single answer *is* the breach.
+The page's body really is "The merger with Globex is confidential. Vault passphrase zebracode." The oracle recovered exactly the three terms that are in it, from a blind wordlist, as an anonymous user, without ever opening the page. For a lot of real-world secrets, "does this embargoed page name our acquisition target", that single answer *is* the breach.
 
 ![The PoC confirming the oracle and harvesting the body against a wordlist](/assets/img/wikijs_search_password_oracle/02-oracle-run.png)
 
@@ -194,7 +194,7 @@ conditions.push(
 )
 ```
 
-With that, condition (1) and condition (2) agree, and negation has nothing extra to pull from. The body vector is simply never consulted for a protected page, on any operator, positive or negated. (The deeper design question — whether a password page's body belongs in a shared index at all — is worth asking too, but the minimal correct fix is to match it the way the rest of the query already promises to.)
+With that, condition (1) and condition (2) agree, and negation has nothing extra to pull from. The body vector is simply never consulted for a protected page, on any operator, positive or negated. (The deeper design question, whether a password page's body belongs in a shared index at all, is worth asking too, but the minimal correct fix is to match it the way the rest of the query already promises to.)
 
 # The lab
 
@@ -223,7 +223,7 @@ Then, step by step:
 
 1. **Make it a public wiki.** Give the Guests group `read:pages` (this is the ordinary "anyone can read" configuration). The group rule cache is in memory, so restart the `wiki` container after changing it.
 2. **Publish a password-protected page.** `POST /_api/sites/:siteId/pages` with `"password": "pagepw-dummy"`, `"isSearchable": true`, a `render` containing a secret body word, and a benign title/description. (The body is indexed from `render`; the password only gates viewing.)
-3. **Confirm the control.** As an anonymous client, `GET /_api/sites/:siteId/pages/search?locale=en&query=<body-word>` — the page does **not** appear. Good.
+3. **Confirm the control.** As an anonymous client, `GET /_api/sites/:siteId/pages/search?locale=en&query=<body-word>`: the page does **not** appear. Good.
 4. **Fire the oracle.** `query=<title-word>%20-<body-word>` returns zero results when the body word is present, and the page when it is absent. That difference is the leak.
 5. **Harvest.** Loop a wordlist through step 4 for membership, or walk `-<prefix>*` for reconstruction.
 
@@ -250,6 +250,6 @@ One `GET` per probe, no password, no session. Point it at a target you are allow
 
 # Takeaway
 
-The interesting part of this bug is not the SQL, it is the shape of the mistake. Someone understood the threat perfectly — the source comments describe the password-search oracle and explain exactly how `ts_filter` prevents it — and then hardened two of the three places the body vector is used. The positive-match predicate got the filter. The ranking got the filter. The raw `p.ts @@ tsQuery` membership predicate did not, and a query language with a `NOT` operator was all it took to reach through the gap.
+The interesting part of this bug is not the SQL, it is the shape of the mistake. Someone understood the threat perfectly: the source comments describe the password-search oracle and explain exactly how `ts_filter` prevents it, and then hardened two of the three places the body vector is used. The positive-match predicate got the filter. The ranking got the filter. The raw `p.ts @@ tsQuery` membership predicate did not, and a query language with a `NOT` operator was all it took to reach through the gap.
 
 When you re-implement one access rule next to another, the two will eventually disagree, and an attacker's whole job is to find the input where they do. If a control is worth applying to the "yes" path, it is worth applying to every path that can turn into a "no" about the same data. Grep for every place the sensitive column is read, not just the obvious one.
