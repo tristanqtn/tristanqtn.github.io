@@ -3,7 +3,7 @@ title: "Wiki.js: reading the body of a password-protected page through the searc
 date: 2026-12-23 12:00:00 +0200
 description: "Wiki.js lets you password-protect a page so its body stays hidden, yet still lets everyone find it by title. The search query that enforces this ANDs two conditions, and only one of them was ever taught about the password. The other always matches the full body vector, so a single `NOT` operator turns the search box into a yes/no oracle over the hidden text: which words a secret page contains, and enough of each word to reconstruct it. Anonymous, pure HTTP, on a public wiki."
 tags: [Security Research]
-draft: false
+draft: true
 lang: en
 ref: wikijs_search_password_oracle
 
