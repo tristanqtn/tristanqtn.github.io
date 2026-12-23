@@ -19,6 +19,8 @@ This is an information-disclosure bug, not code execution, and I will keep point
 
 I found this during a source audit of `requarks/wiki` and confirmed every step below against the shipped `ghcr.io/requarks/wiki:3` image (3.11.0) in a throwaway lab. All data in this post is dummy data.
 
+![cover](/assets/img/wikijs_search_password_oracle/cover.png)
+
 # Summary
 
 - [How Wiki.js protects a page](#how-wikijs-protects-a-page)
@@ -45,6 +47,8 @@ A page can carry a password. The contract the developers wrote down — in the s
 In other words: a password page should match a search on its **title or description** (the parts everyone can see anyway), and must never match on its **body** (the part behind the password). If a distinctive phrase from the body could surface the page, the password would be pointless — the search box would confirm the phrase is in there.
 
 They even implemented a tidy mechanism for it. Postgres `ts_filter` can drop selected weights from a vector, so `ts_filter(p.ts, '{a,b}')` is "the same page but with only its title and description". Match the query against *that*, and the body can never tip the result.
+
+![A visitor hitting the protected page gets the password gate, not the body](/assets/img/wikijs_search_password_oracle/01-locked-page.png)
 
 So far so good. The problem is where they applied it.
 
@@ -149,6 +153,8 @@ One bit per request is plenty. The first and most realistic attack is a membersh
 
 The page's body really is "The merger with Globex is confidential. Vault passphrase zebracode." The oracle recovered exactly the three terms that are in it, from a blind wordlist, as an anonymous user, without ever opening the page. For a lot of real-world secrets — "does this embargoed page name our acquisition target" — that single answer *is* the breach.
 
+![The PoC confirming the oracle and harvesting the body against a wordlist](/assets/img/wikijs_search_password_oracle/02-oracle-run.png)
+
 # Weaponising it, part 2: reconstructing a word the hard way
 
 If you do not know the word, the `*` prefix operator lets you narrow it. `Payroll -zeb*` is "payrol and nothing starting with zeb", which withholds the page when the body has any word starting with `zeb`. So you walk the alphabet one position at a time:
@@ -159,6 +165,8 @@ If you do not know the word, the `*` prefix operator lets you narrow it. `Payrol
   => 'zebrac*' hits, 'zebrad*' / 'zebrax*' miss: body lexeme starts 'zebrac...'
 ```
 
+![Prefix narrowing from a seed, stopping honestly where the stemmer collapses characters](/assets/img/wikijs_search_password_oracle/03-prefix-walk.png)
+
 "hit" means the page dropped out, i.e. the prefix is present in the body. You extend the prefix letter by letter, 26 requests per character, and reconstruct the token. This is where the stemmer from earlier comes back to bite the attacker a little: Postgres stems both the stored word and your probe, so `zebracode` lives in the index as `zebracod`, and a probe like `zebrace:*` is itself stemmed down to `zebrac:*`. You recover the **stemmed lexeme**, not always the literal source word. For prose that is usually enough to read the page; for a high-entropy secret indexed under a non-stemming configuration it is exact. Either way the body is no longer secret.
 
 Cost is trivial: membership is one request per candidate word, reconstruction is ~26 per character, all `GET`s against a public endpoint, all cacheable to parallelise. Nothing here trips a rate limit designed for humans typing in a search box.
@@ -167,7 +175,6 @@ Cost is trivial: membership is one request per candidate word, reconstruction is
 
 Let me cap the severity honestly.
 
-- **It is not remote code execution, and not a write of any kind.** It reads. The blast radius is the text content of password-protected, searchable pages on sites the searcher can search.
 - **It is not a bypass of page *permissions*.** Page ACLs (the rule engine) are enforced separately and correctly, per row, before paging. This is specifically the *password* overlay on a page the searcher is otherwise allowed to find. On a public wiki that overlap is "every anonymous visitor"; on a locked-down private wiki it is "any user who can use search but was not given the page password".
 - **It only reads what is in the body vector.** Stop-words, and anything the renderer drops before indexing, are not recoverable. And you recover lexemes, stemmed, not formatting.
 
@@ -221,6 +228,25 @@ Then, step by step:
 5. **Harvest.** Loop a wordlist through step 4 for membership, or walk `-<prefix>*` for reconstruction.
 
 Login, for reference, is `PUT /_api/sites/:siteId/auth/login` with `{strategyId, username, password}`. The whole thing runs offline on loopback; no traffic ever leaves the box.
+
+The proof-of-concept is here: [`poc/wikijs-search-password-oracle.sh`](/files/poc/wikijs-search-password-oracle.sh.html) ([raw](/raw/poc/wikijs-search-password-oracle.sh)). It discovers the `siteId` from the hostname, confirms the oracle, and then either tests a wordlist for membership or walks a prefix to recover a body lexeme:
+
+```console
+$ ./wikijs-search-password-oracle.sh -u http://127.0.0.1:3000 -t payroll -a Payroll -w words.txt
+[*] target http://127.0.0.1  site 77236355-...  page /payroll  anchor 'Payroll'
+[+] oracle live: 'Payroll -Payroll' withholds the page (anchor is in the full vector)
+[*] membership over words.txt:
+    IN BODY   globex
+    -         acme
+    IN BODY   merger
+    IN BODY   zebracode
+
+$ ./wikijs-search-password-oracle.sh -u http://127.0.0.1:3000 -t payroll -a Payroll -s zeb
+[*] extending prefix 'zeb*' (recovers the stemmed lexeme):
+[=] 'zeb*' confirmed; next char ambiguous after stemming: [rs]
+```
+
+One `GET` per probe, no password, no session. Point it at a target you are allowed to test.
 
 # Takeaway
 
